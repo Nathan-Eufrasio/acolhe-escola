@@ -143,7 +143,7 @@ function mostrarResumo(resumo) {
   // Faixa de prazo: relatos ainda "novos" depois das 48 horas prometidas ao aluno
   const atrasados = Number(resumo.atrasados);
   const faixaPrazo = document.getElementById('alerta-prazo');
-  faixaPrazo.textContent = `⏰ ${atrasados} relato(s) sem resposta há mais de 48 horas. ` +
+  faixaPrazo.textContent = `${atrasados} relato(s) sem resposta há mais de 48 horas. ` +
     'O aluno foi informado de que o caso seria avaliado nesse prazo, e a Secretaria acompanha esses atrasos.';
   faixaPrazo.classList.toggle('hidden', atrasados === 0);
 }
@@ -167,15 +167,15 @@ function mostrarRelatos(relatos) {
         <td>${escaparHtml(categoria)}</td>
         <td>${etiquetaStatus(relato, NOMES_STATUS)}</td>
         <td>
-          <button type="button" class="details-button botao-editar" data-id="${Number(relato.id)}" aria-label="Gerenciar relato">⚙️</button>
+          <button type="button" class="details-button" data-id="${Number(relato.id)}" >Abrir</button>
         </td>
       </tr>`;
   }).join('');
 }
 
-// ---------- Gerenciar um relato (engrenagem) ----------
+// ---------- Gerenciar um relato (botao Abrir) ----------
 
-// Clique em qualquer engrenagem da tabela
+// Clique em qualquer botao "Abrir" da tabela
 async function clicarEngrenagem(evento) {
   const botao = evento.target.closest('button[data-id]');
   if (!botao) return;

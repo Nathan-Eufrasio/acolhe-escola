@@ -179,7 +179,7 @@ function mostrarResultado(relato) {
     <p style="margin-top: 10px;"><strong>Instituição:</strong> ${escaparHtml(relato.instituicao)}</p>
     <p style="margin-top: 10px;"><strong>Categoria:</strong> ${escaparHtml(NOMES_CATEGORIA[relato.categoria] || relato.categoria)}</p>
     <p style="margin-top: 10px;"><strong>Enviado em:</strong> ${formatarDataHora(relato.dataEnvio)}</p>
-    <div style="margin-top: 14px; border-radius: 16px; padding: 12px 14px; background: ${status.fundo}; color: ${status.cor}; font-weight: 700;">
+    <div style="margin-top: 14px; border-radius: 6px; padding: 10px 12px; background: ${status.fundo}; color: ${status.cor}; font-weight: 700;">
       ${escaparHtml(status.texto)}
     </div>
     <p style="margin-top: 14px;"><strong>Providências:</strong></p>

@@ -11,45 +11,28 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <div class="brand">
-        <img src="assets/logo-acolhe-escola.svg" alt="Logo Acolhe Escola" class="brand-logo-home" />
-      </div>
-      <span class="status-pill">Confidencial</span>
+      <img src="assets/logo-acolhe-escola.svg" alt="Logo Acolhe Escola" class="brand-logo-home" />
     </header>
 
     <main>
       <!-- Tela 1: Home -->
       <section id="home-screen" class="screen">
         <div class="hero-card">
-          <p class="eyebrow">Fala segura</p>
-          <h2>Você não está sozinho(a).</h2>
-          <p>Este espaço foi pensado para receber relatos anônimos com respeito, acolhimento e segurança para toda a comunidade escolar.</p>
-          <div class="mini-trust"><span class="dot"></span> Relato confidencial e protegido</div>
+          <h2>Sofreu ou viu bullying na escola?</h2>
+          <p>Conte aqui o que aconteceu, sem precisar se identificar. A equipe da sua escola recebe o relato e você acompanha o andamento pelo código.</p>
         </div>
-        <a class="link-privacidade" href="privacidade.html">Como protegemos seu relato →</a>
+        <a class="link-privacidade" href="privacidade.html">Como protegemos seu relato</a>
 
         <div class="stack">
-          <div class="card">
-            <button id="navigate-form" type="button" class="action-button">
-              <span class="icon-wrap">📝</span>
-              <span class="copy">
-                <span class="title">Enviar denúncia anônima</span>
-                <span class="subtitle">Relate episódios de bullying ou violência de forma segura.</span>
-              </span>
-              <span class="arrow">›</span>
-            </button>
-          </div>
+          <button id="navigate-form" type="button" class="action-button">
+            <span class="title">Fazer um relato</span>
+            <span class="subtitle">Bullying, agressão, ameaça ou outra violência na escola.</span>
+          </button>
 
-          <div class="card">
-            <button id="navigate-consult" type="button" class="action-button">
-              <span class="icon-wrap">🔎</span>
-              <span class="copy">
-                <span class="title">Acompanhar denúncia por código</span>
-                <span class="subtitle">Consulte o andamento da sua situação com sigilo.</span>
-              </span>
-              <span class="arrow">›</span>
-            </button>
-          </div>
+          <button id="navigate-consult" type="button" class="action-button">
+            <span class="title">Acompanhar meu relato</span>
+            <span class="subtitle">Use o código que você recebeu ao enviar.</span>
+          </button>
         </div>
       </section>
 
@@ -57,13 +40,13 @@
       <section id="form-screen" class="screen hidden">
         <div class="panel-header">
           <button id="back-home-from-form" type="button" class="back-link">← Voltar</button>
-          <h3>Nova denúncia</h3>
+          <h3>Novo relato</h3>
         </div>
 
         <div class="panel">
           <div class="info-banner">
-            <strong>Sua identidade é protegida.</strong>
-            Nenhum dado pessoal é coletado ou armazenado neste canal.
+            <strong>Você não precisa se identificar.</strong>
+            Não pedimos nome, turma nem contato.
             <a href="privacidade.html">Saiba como protegemos seu relato.</a>
           </div>
 
@@ -169,7 +152,7 @@
               <p class="helper-text">Para proteger você, não escreva o seu nome. Mínimo de 20 caracteres.</p>
             </div>
 
-            <button type="submit" class="primary-button">Enviar com segurança</button>
+            <button type="submit" class="primary-button">Enviar relato</button>
           </form>
         </div>
       </section>
@@ -177,11 +160,8 @@
       <!-- Tela 3: Sucesso -->
       <section id="success-screen" class="screen hidden">
         <div class="success-shell">
-          <div class="success-header">
-            <div class="success-icon">✅</div>
-            <h3>Denúncia enviada!</h3>
-          </div>
-          <p>Sua denúncia foi recebida com segurança. A equipe responsável irá avaliar o caso em até 48 horas.</p>
+          <h3>Relato enviado</h3>
+          <p>A escola foi avisada e deve analisar o caso em até 48 horas.</p>
 
           <!-- Aparece quando o aluno diz que alguem se machucou ou esta em perigo -->
           <div id="ajuda-urgente" class="ajuda-urgente hidden">
@@ -191,15 +171,15 @@
           </div>
 
           <div class="code-box">
-            <span class="label">Seu código de acompanhamento</span>
+            <span class="label">Seu código de acompanhamento:</span>
             <p id="tracking-code">--------</p>
-            <p class="helper-text">Anote ou tire um print deste código. Ele é a única forma de acompanhar o seu relato.</p>
+            <p class="helper-text">Anote ou tire um print. Sem esse código não é possível acompanhar o relato.</p>
           </div>
         </div>
 
         <div class="stack-cta">
           <button id="back-home-from-success" type="button" class="primary-button">Voltar ao início</button>
-          <button id="consult-from-success" type="button" class="secondary-button">Consultar com código</button>
+          <button id="consult-from-success" type="button" class="secondary-button">Acompanhar este relato</button>
         </div>
       </section>
 
@@ -207,17 +187,17 @@
       <section id="consult-screen" class="screen hidden">
         <div class="panel-header">
           <button id="back-home-from-consult" type="button" class="back-link">← Voltar</button>
-          <h3>Acompanhar denúncia</h3>
+          <h3>Acompanhar relato</h3>
         </div>
 
         <div class="panel">
-          <p class="helper-text" style="margin: 0 0 14px;">Insira o código recebido ao enviar sua denúncia.</p>
+          <p class="helper-text" style="margin: 0 0 14px;">Digite o código que você recebeu ao enviar o relato.</p>
 
           <form id="consult-form">
             <div>
               <input id="consult-code" type="text" maxlength="12" placeholder="Ex: K7MX3QPA" autocomplete="off" required />
             </div>
-            <button type="submit" class="primary-button">Consultar status</button>
+            <button type="submit" class="primary-button">Consultar</button>
           </form>
 
           <div id="consult-result" class="result-box hidden"></div>
@@ -225,7 +205,7 @@
       </section>
     </main>
 
-    <a class="admin-access" href="admin.html"><span aria-hidden="true">🔐</span> Acesso administrativo</a>
+    <a class="admin-access" href="admin.html">Acesso da escola e da Secretaria</a>
   </div>
 
   <script src="js/comum.js"></script>
