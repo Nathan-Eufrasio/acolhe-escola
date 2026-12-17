@@ -9,35 +9,62 @@
   <link rel="stylesheet" href="css/publico.css" />
 </head>
 <body>
-  <div class="page-shell">
-    <header class="topbar">
-      <img src="assets/logo-acolhe-escola.svg" alt="Logo Acolhe Escola" class="brand-logo-home" />
-    </header>
+  <!-- Cabecalho do site -->
+  <header class="site-header">
+    <div class="container header-linha">
+      <a href="index.html"><img src="assets/logo-acolhe-escola.svg" alt="Acolhe Escola" class="logo" /></a>
+      <a href="admin.html" class="link-header">Área da escola</a>
+    </div>
+  </header>
 
-    <main>
+  <main>
       <!-- Tela 1: Home -->
       <section id="home-screen" class="screen">
-        <div class="hero-card">
-          <h2>Sofreu ou viu bullying na escola?</h2>
-          <p>Conte aqui o que aconteceu, sem precisar se identificar. A equipe da sua escola recebe o relato e você acompanha o andamento pelo código.</p>
+        <!-- Faixa de apresentacao -->
+        <div class="faixa-inicio">
+          <div class="container">
+            <h1>Sofreu ou viu bullying na escola?</h1>
+            <p>Conte o que aconteceu sem se identificar. A equipe da sua escola recebe o relato e você acompanha o andamento pelo código.</p>
+            <div class="botoes-inicio">
+              <button id="navigate-form" type="button" class="primary-button">Fazer um relato</button>
+              <button id="navigate-consult" type="button" class="secondary-button">Acompanhar meu relato</button>
+            </div>
+          </div>
         </div>
-        <a class="link-privacidade" href="privacidade.html">Como protegemos seu relato</a>
 
-        <div class="stack">
-          <button id="navigate-form" type="button" class="action-button">
-            <span class="title">Fazer um relato</span>
-            <span class="subtitle">Bullying, agressão, ameaça ou outra violência na escola.</span>
-          </button>
+        <div class="container">
+          <!-- Passo a passo -->
+          <h2 class="titulo-secao">Como funciona</h2>
+          <ol class="passos">
+            <li>
+              <strong>Conte o que aconteceu</strong>
+              <p>Responda algumas perguntas rápidas e escreva com suas palavras. Não pedimos nome, turma nem contato.</p>
+            </li>
+            <li>
+              <strong>Guarde o código</strong>
+              <p>Ao enviar, você recebe um código de 8 letras e números. Só quem tem o código vê o andamento.</p>
+            </li>
+            <li>
+              <strong>Acompanhe a resposta</strong>
+              <p>A escola deve analisar o caso em até 48 horas e registrar o que foi feito.</p>
+            </li>
+          </ol>
 
-          <button id="navigate-consult" type="button" class="action-button">
-            <span class="title">Acompanhar meu relato</span>
-            <span class="subtitle">Use o código que você recebeu ao enviar.</span>
-          </button>
+          <!-- Contatos de ajuda imediata -->
+          <div class="bloco-ajuda">
+            <h2>Precisa de ajuda agora?</h2>
+            <p>Se alguém está em perigo, procure um adulto de confiança na escola ou ligue:</p>
+            <ul>
+              <li><strong>190</strong> Polícia Militar</li>
+              <li><strong>100</strong> Disque Direitos Humanos (gratuito, 24 horas)</li>
+              <li><strong>188</strong> CVV, apoio emocional (gratuito, 24 horas)</li>
+            </ul>
+          </div>
         </div>
       </section>
 
-      <!-- Tela 2: Formulário -->
-      <section id="form-screen" class="screen hidden">
+<!-- Tela 2: Formulário -->
+      <section id="form-screen" class="screen container estreito hidden">
         <div class="panel-header">
           <button id="back-home-from-form" type="button" class="back-link">← Voltar</button>
           <h3>Novo relato</h3>
@@ -51,6 +78,8 @@
           </div>
 
           <form id="report-form">
+            <fieldset class="bloco-form">
+            <legend>Sua escola</legend>
             <!-- As cidades e escolas vem do banco (rotas /api/cidades e /api/instituicoes) -->
             <div>
               <label for="cidade">Cidade *</label>
@@ -66,6 +95,10 @@
               </select>
             </div>
 
+            </fieldset>
+
+            <fieldset class="bloco-form">
+            <legend>Sobre o que aconteceu</legend>
             <!-- Questionario: os "value" precisam ser iguais aos ENUM da tabela relato no bd.sql.
                  Nenhuma pergunta pede nome, turma ou algo que identifique quem relata (RF10). -->
             <div>
@@ -146,11 +179,16 @@
               </select>
             </div>
 
+            </fieldset>
+
+            <fieldset class="bloco-form">
+            <legend>Com suas palavras</legend>
             <div>
               <label for="description">Conte o que aconteceu *</label>
               <textarea id="description" name="description" rows="5" minlength="20" maxlength="5000" placeholder="Descreva o que aconteceu (mín. 20 caracteres)" required></textarea>
               <p class="helper-text">Para proteger você, não escreva o seu nome. Mínimo de 20 caracteres.</p>
             </div>
+            </fieldset>
 
             <button type="submit" class="primary-button">Enviar relato</button>
           </form>
@@ -158,7 +196,7 @@
       </section>
 
       <!-- Tela 3: Sucesso -->
-      <section id="success-screen" class="screen hidden">
+      <section id="success-screen" class="screen container estreito hidden">
         <div class="success-shell">
           <h3>Relato enviado</h3>
           <p>A escola foi avisada e deve analisar o caso em até 48 horas.</p>
@@ -184,14 +222,14 @@
       </section>
 
       <!-- Tela 4: Consulta -->
-      <section id="consult-screen" class="screen hidden">
+      <section id="consult-screen" class="screen container estreito hidden">
         <div class="panel-header">
           <button id="back-home-from-consult" type="button" class="back-link">← Voltar</button>
           <h3>Acompanhar relato</h3>
         </div>
 
         <div class="panel">
-          <p class="helper-text" style="margin: 0 0 14px;">Digite o código que você recebeu ao enviar o relato.</p>
+          <p class="helper-text texto-consulta">Digite o código que você recebeu ao enviar o relato.</p>
 
           <form id="consult-form">
             <div>
@@ -203,10 +241,18 @@
           <div id="consult-result" class="result-box hidden"></div>
         </div>
       </section>
-    </main>
+  </main>
 
-    <a class="admin-access" href="admin.html">Acesso da escola e da Secretaria</a>
-  </div>
+  <!-- Rodape -->
+  <footer class="site-footer">
+    <div class="container rodape-linha">
+      <p>Acolhe Escola · Canal anônimo de relatos de bullying nas escolas (Lei nº 13.185/2015)</p>
+      <nav>
+        <a href="privacidade.html">Como protegemos seu relato</a>
+        <a href="admin.html">Acesso da escola e da Secretaria</a>
+      </nav>
+    </div>
+  </footer>
 
   <script src="js/comum.js"></script>
   <script src="js/app.js"></script>

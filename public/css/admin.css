@@ -1,14 +1,17 @@
-/* Visual dos paineis da escola (admin.html) e da Secretaria (secretaria.html) */
+/* Visual dos paineis da escola (admin.html) e da Secretaria (secretaria.html)
+   Mesmas cores da pagina do aluno, tiradas da logo. */
 
 :root {
-  --fundo: #f4f6f8;
+  --fundo: #f5f7f8;
   --painel: #ffffff;
-  --borda: #d6dce3;
-  --primaria: #1957d2;
-  --primaria-escura: #0d3aa1;
-  --primaria-clara: #eaf1fd;
-  --texto: #1f2937;
-  --texto-suave: #556070;
+  --borda: #d9e0e4;
+  --primaria: #17706c;
+  --primaria-escura: #105450;
+  --primaria-clara: #e7f3f2;
+  --texto: #2f3a45;
+  --texto-suave: #5b6772;
+  --alerta: #9b2c2c;
+  --alerta-fundo: #fbefee;
 }
 
 * {
@@ -24,9 +27,10 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
   background: var(--fundo);
   color: var(--texto);
-  line-height: 1.5;
 }
 
 button,
@@ -36,59 +40,70 @@ textarea {
   font: inherit;
 }
 
+a {
+  color: var(--primaria);
+}
+
+/* ---------- Cabecalho ---------- */
+
+.site-header {
+  background: var(--painel);
+  border-bottom: 1px solid var(--borda);
+}
+
+.header-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 20px;
+}
+
+.logo {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+
+.link-header {
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link-header:hover {
+  text-decoration: underline;
+}
+
 /* ---------- Estrutura da pagina ---------- */
 
 .admin-shell {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 16px 18px 24px;
-}
-
-.admin-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.brand-logo {
-  display: block;
-  width: min(100%, 300px);
-  height: auto;
-}
-
-/* Caixas brancas com borda fina */
-.login-visual,
-.login-card,
-.content,
-.data-panel,
-.stat-card {
-  background: var(--painel);
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-}
-
-.content {
-  padding: 20px;
+  padding: 28px 20px 48px;
 }
 
 .painel-escola,
 .secretaria-dashboard {
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 .content-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--borda);
 }
 
 .content-header h2 {
   margin: 2px 0 0;
-  font-size: 1.5rem;
+  font-size: 1.7rem;
+  line-height: 1.2;
 }
 
 /* Texto pequeno acima de um titulo (ex.: a cidade da escola) */
@@ -106,38 +121,50 @@ textarea {
 
 .login-panel {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: 1fr 420px;
+  gap: 48px;
+  align-items: center;
+  max-width: 940px;
+  margin: 32px auto 0;
 }
 
-.login-visual {
-  padding: 24px;
-  border-left: 4px solid var(--primaria);
-}
-
+/* Texto de apresentacao ao lado do formulario (sem caixa) */
 .login-visual h2 {
-  margin: 0 0 8px;
-  font-size: 1.5rem;
+  margin: 0 0 10px;
+  font-size: 2rem;
+  line-height: 1.2;
 }
 
 .login-visual p {
   margin: 0;
   color: var(--texto-suave);
+  font-size: 1.05rem;
 }
 
 .login-visual ul {
-  margin: 12px 0 0;
-  padding-left: 20px;
-  color: var(--texto-suave);
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login-visual li {
+  padding: 8px 0;
+  border-top: 1px solid var(--borda);
+}
+
+.login-visual li:last-child {
+  border-bottom: 1px solid var(--borda);
 }
 
 .login-card {
-  padding: 24px;
+  padding: 28px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
 }
 
 .card-head {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .card-head h3 {
@@ -146,37 +173,37 @@ textarea {
 }
 
 .login-hint {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
 
-/* Escolha do tipo de acesso: a opcao atual fica marcada */
+/* Escolha do tipo de acesso, em forma de abas */
 .tipo-acesso {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-bottom: 16px;
-  border: 1px solid var(--borda);
-  border-radius: 6px;
-  overflow: hidden;
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--borda);
 }
 
 .tipo-acesso a {
-  padding: 8px 10px;
-  color: var(--primaria-escura);
-  font-size: 0.9rem;
+  margin-bottom: -1px;
+  padding: 10px 8px;
+  border-bottom: 3px solid transparent;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
 }
 
 .tipo-acesso a:hover {
-  background: var(--primaria-clara);
+  color: var(--texto);
 }
 
 .tipo-acesso a.ativo {
-  background: var(--primaria);
-  color: #ffffff;
+  border-bottom-color: var(--primaria);
+  color: var(--primaria);
 }
 
 /* Linha da senha: rotulo de um lado, "Esqueci minha senha" do outro */
@@ -220,8 +247,7 @@ textarea {
 .form-relato > label {
   display: block;
   margin-bottom: 6px;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .login-form input,
@@ -229,7 +255,7 @@ textarea {
 .form-relato textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #b8c1cc;
+  border: 1px solid #aab5bd;
   border-radius: 6px;
   background: #ffffff;
   color: var(--texto);
@@ -244,8 +270,8 @@ select:focus,
 textarea:focus,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--primaria);
-  outline-offset: 2px;
+  outline: 3px solid #7cc4bf;
+  outline-offset: 1px;
 }
 
 /* Formularios de cadastro do painel da Secretaria */
@@ -255,7 +281,7 @@ a:focus-visible {
 }
 
 .form-cadastro + .table-wrap {
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 /* ---------- Botoes ---------- */
@@ -265,15 +291,15 @@ a:focus-visible {
 .ghost-btn,
 .back-btn {
   border-radius: 6px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .primary-btn {
-  padding: 10px 16px;
-  border: none;
+  padding: 10px 18px;
+  border: 1px solid var(--primaria);
   background: var(--primaria);
   color: #ffffff;
-  font-weight: 700;
 }
 
 .primary-btn:hover {
@@ -283,10 +309,10 @@ a:focus-visible {
 .secondary-btn,
 .ghost-btn,
 .back-btn {
-  padding: 6px 12px;
+  padding: 7px 14px;
   border: 1px solid var(--borda);
   background: var(--painel);
-  color: var(--primaria-escura);
+  color: var(--texto);
   font-size: 0.9rem;
   text-decoration: none;
 }
@@ -294,7 +320,8 @@ a:focus-visible {
 .secondary-btn:hover,
 .ghost-btn:hover,
 .back-btn:hover {
-  background: var(--primaria-clara);
+  border-color: #aab5bd;
+  background: var(--fundo);
 }
 
 /* Botao com cara de link, usado nas tabelas ("Abrir", "Ver", "Desativar") */
@@ -328,16 +355,26 @@ a:focus-visible {
 }
 
 .stat-card {
-  padding: 14px 16px;
+  padding: 16px 18px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-top: 3px solid var(--primaria);
+  border-radius: 8px;
+}
+
+/* Cartoes que pedem atencao (graves, atrasados, recorrencia alta) */
+.stat-card.stat-destaque {
+  border-top-color: #c0504d;
 }
 
 .stat-card strong {
   display: block;
-  font-size: 1.8rem;
+  font-size: 2rem;
+  line-height: 1.1;
 }
 
 .stat-card p {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
@@ -345,17 +382,21 @@ a:focus-visible {
 /* Faixas de aviso (recorrencia alta e prazo de 48 horas) */
 .alerta-recorrencia {
   margin: 0;
-  padding: 10px 14px;
-  border: 1px solid #e3a5a5;
+  padding: 12px 16px;
+  border: 1px solid #e6b8b4;
+  border-left: 4px solid #c0504d;
   border-radius: 6px;
-  background: #fdf0f0;
-  color: #8a1c1c;
+  background: var(--alerta-fundo);
+  color: var(--alerta);
 }
 
 /* ---------- Tabelas ---------- */
 
 .data-panel {
-  padding: 16px;
+  padding: 20px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
 }
 
 .panel-head {
@@ -363,7 +404,7 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .panel-head h3 {
@@ -372,13 +413,19 @@ a:focus-visible {
 }
 
 .settings-description {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
 
+.panel-head .settings-description {
+  margin: 0 auto 0 0;
+}
+
 .table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
 }
 
 table {
@@ -389,7 +436,7 @@ table {
 
 th,
 td {
-  padding: 10px 8px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--borda);
   font-size: 0.92rem;
   text-align: left;
@@ -397,7 +444,17 @@ td {
 
 th {
   background: var(--fundo);
-  font-weight: 700;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: #fafbfb;
 }
 
 .texto-curto {
@@ -414,6 +471,7 @@ th {
   border-radius: 4px;
   font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .status-recebida {
@@ -443,42 +501,60 @@ th {
 
 /* ---------- Filtros ---------- */
 
+/* Cada filtro e um "campo": rotulo em cima, caixa embaixo */
 .filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px;
+  background: var(--fundo);
+  border-radius: 6px;
 }
 
-.filtros label {
+.campo label {
+  display: block;
+  margin-bottom: 4px;
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
-.filtros select,
-.filtros input {
-  min-width: 160px;
-  padding: 6px 8px;
-  border: 1px solid #b8c1cc;
+.campo select,
+.campo input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #aab5bd;
   border-radius: 6px;
   background: #ffffff;
   color: var(--texto);
 }
 
-/* Campo de codigo nos filtros nao precisa ser tao largo */
-.filtros input[type="text"] {
-  min-width: 130px;
+/* O botao "Limpar filtros" fica alinhado com as caixas */
+.campo-botao {
+  display: flex;
+  align-items: flex-end;
+}
+
+.campo-botao button {
+  width: 100%;
+  padding: 7px 8px;
+}
+
+/* Campo de codigo em letras maiusculas */
+.campo input[type="text"] {
   text-transform: uppercase;
 }
 
 /* ---------- Tela de gerenciar um relato (escola) ---------- */
 
 .relato-dados {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 0 0 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px 24px;
+  margin: 0 0 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--borda);
 }
 
 .relato-dados dt,
@@ -486,6 +562,7 @@ th {
   margin: 0;
   color: var(--texto-suave);
   font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .relato-dados dd {
@@ -503,7 +580,7 @@ th {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   padding: 0;
   border: none;
 }
@@ -515,11 +592,15 @@ th {
 
 .grupo-status span {
   display: inline-block;
-  padding: 6px 14px;
-  border: 1px solid #b8c1cc;
+  padding: 7px 16px;
+  border: 1px solid #aab5bd;
   border-radius: 6px;
   background: var(--painel);
   cursor: pointer;
+}
+
+.grupo-status span:hover {
+  background: var(--fundo);
 }
 
 .grupo-status input:checked + span {
@@ -529,8 +610,8 @@ th {
 }
 
 .grupo-status input:focus-visible + span {
-  outline: 2px solid var(--primaria);
-  outline-offset: 2px;
+  outline: 3px solid #7cc4bf;
+  outline-offset: 1px;
 }
 
 /* Dica pequena ao lado de um titulo (ex.: gravidade calculada pelo sistema) */
@@ -540,15 +621,17 @@ th {
 }
 
 .form-relato .primary-btn {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-/* Providencias e historico */
+/* Providencias e historico: linha do tempo simples */
 .lista-providencias {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
-  padding-left: 18px;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--borda);
+  list-style: none;
 }
 
 .lista-providencias small {
@@ -558,17 +641,17 @@ th {
 /* ---------- Janela de detalhes (Secretaria) ---------- */
 
 .report-dialog {
-  width: min(640px, calc(100% - 32px));
-  max-height: 80vh;
+  width: min(680px, calc(100% - 32px));
+  max-height: 85vh;
   overflow: auto;
-  padding: 20px;
+  padding: 24px;
   border: 1px solid var(--borda);
   border-radius: 8px;
   color: var(--texto);
 }
 
 .report-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(20, 28, 36, 0.5);
 }
 
 .dialog-header {
@@ -582,14 +665,14 @@ th {
 
 .dialog-header h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
 
 .report-detail-content dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  gap: 12px 20px;
+  margin: 18px 0;
 }
 
 .report-detail-content dt {
@@ -599,21 +682,22 @@ th {
 
 .report-detail-content dd {
   margin: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .detail-description {
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--borda);
 }
 
 /* Espaco entre o texto do relato e as providencias */
 .detail-description + .detail-description {
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .detail-description h3 {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 1rem;
 }
 
@@ -625,14 +709,11 @@ th {
 
 /* ---------- Telas menores (celular e tablet) ---------- */
 
-@media (max-width: 980px) {
+@media (max-width: 900px) {
   .login-panel {
     grid-template-columns: 1fr;
-  }
-
-  .admin-header {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 24px;
+    margin-top: 8px;
   }
 }
 
@@ -644,8 +725,16 @@ th {
 
 @media (max-width: 560px) {
   .admin-shell {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding: 20px 14px 40px;
+  }
+
+  .header-linha {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .logo {
+    height: 38px;
   }
 
   .content-header {
@@ -653,20 +742,15 @@ th {
     align-items: flex-start;
   }
 
-  .content {
-    padding: 14px;
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .stats-grid {
+  .filtros {
     grid-template-columns: 1fr 1fr;
   }
 
   .report-detail-content dl {
     grid-template-columns: 1fr;
-  }
-
-  .filtros select,
-  .filtros input {
-    flex: 1 1 100%;
   }
 }

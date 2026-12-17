@@ -22,9 +22,9 @@ const resultadoConsulta = document.getElementById('consult-result');
 
 // NOMES_CATEGORIA, escaparHtml e formatarDataHora vem do comum.js
 const NOMES_STATUS = {
-  novo: { texto: 'Recebido', fundo: 'rgba(59, 130, 246, 0.12)', cor: '#1d4ed8' },
-  em_analise: { texto: 'Em análise', fundo: 'rgba(245, 158, 11, 0.14)', cor: '#b45309' },
-  concluido: { texto: 'Concluído', fundo: 'rgba(16, 185, 129, 0.14)', cor: '#047857' },
+  novo: { texto: 'Recebido pela escola', fundo: '#e3ecfb', cor: '#1d4ed8' },
+  em_analise: { texto: 'Em análise pela escola', fundo: '#fdf1dc', cor: '#92400e' },
+  concluido: { texto: 'Caso concluído', fundo: '#e0f4ec', cor: '#046c4e' },
 };
 
 // ---------- Funcoes de apoio ----------
@@ -34,7 +34,7 @@ function mostrarTela(idTela) {
   telas.forEach((tela) => tela.classList.add('hidden'));
   resultadoConsulta.classList.add('hidden');
   document.getElementById(idTela).classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 // Faz o pedido ao servidor e devolve a resposta em JSON
@@ -175,15 +175,17 @@ function mostrarResultado(relato) {
 
   // Os dados do servidor passam pelo escaparHtml
   resultadoConsulta.innerHTML = `
-    <p><strong>Código:</strong> ${escaparHtml(relato.codigo)}</p>
-    <p style="margin-top: 10px;"><strong>Instituição:</strong> ${escaparHtml(relato.instituicao)}</p>
-    <p style="margin-top: 10px;"><strong>Categoria:</strong> ${escaparHtml(NOMES_CATEGORIA[relato.categoria] || relato.categoria)}</p>
-    <p style="margin-top: 10px;"><strong>Enviado em:</strong> ${formatarDataHora(relato.dataEnvio)}</p>
-    <div style="margin-top: 14px; border-radius: 6px; padding: 10px 12px; background: ${status.fundo}; color: ${status.cor}; font-weight: 700;">
+    <p class="status-consulta" style="background: ${status.fundo}; color: ${status.cor};">
       ${escaparHtml(status.texto)}
-    </div>
-    <p style="margin-top: 14px;"><strong>Providências:</strong></p>
-    <ul style="margin: 6px 0 0 18px;">${providencias}</ul>
+    </p>
+    <dl class="dados-consulta">
+      <div><dt>Código</dt><dd>${escaparHtml(relato.codigo)}</dd></div>
+      <div><dt>Enviado em</dt><dd>${formatarDataHora(relato.dataEnvio)}</dd></div>
+      <div><dt>Instituição</dt><dd>${escaparHtml(relato.instituicao)}</dd></div>
+      <div><dt>Categoria</dt><dd>${escaparHtml(NOMES_CATEGORIA[relato.categoria] || relato.categoria)}</dd></div>
+    </dl>
+    <h4>Providências da escola</h4>
+    <ul class="lista-consulta">${providencias}</ul>
   `;
 }
 
