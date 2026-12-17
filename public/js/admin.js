@@ -2,9 +2,10 @@
 // Rotas usadas:
 //   POST /api/auth/admin
 //   GET  /api/admin/resumo
-//   GET  /api/admin/relatos
+//   GET  /api/admin/relatos?status=&gravidade=&categoria=&dataInicio=&dataFim=&codigo=&ordem=
 //   GET  /api/admin/relatos/:id
 //   PATCH /api/admin/relatos/:id/status
+//   PATCH /api/admin/relatos/:id/gravidade
 //   POST /api/admin/relatos/:id/providencias
 
 // Elementos da pagina
@@ -17,20 +18,14 @@ const telaRelato = document.getElementById('tela-relato');
 const formRelato = document.getElementById('form-relato');
 const campoProvidencia = document.getElementById('relato-providencia');
 const listaProvidencias = document.getElementById('lista-providencias');
+const listaHistorico = document.getElementById('lista-historico');
+const formFiltros = document.getElementById('filtros-relatos');
+const totalRelatos = document.getElementById('relatos-total');
 
-// Relato aberto na tela de gerenciar (id e status salvo no banco)
+// Relato aberto na tela de gerenciar (id, status e gravidade salvos no banco)
 let relatoAberto = null;
 
-// Nomes para mostrar na tela (o banco guarda o valor tecnico)
-const NOMES_CATEGORIA = {
-  apelidos_ou_humilhacao: 'Apelidos ou humilhação',
-  agressao_fisica: 'Agressão física',
-  cyberbullying: 'Cyberbullying',
-  exclusao_do_grupo: 'Exclusão do grupo',
-  discriminacao: 'Discriminação',
-  outro: 'Outro',
-};
-
+// NOMES_CATEGORIA, NOMES_GRAVIDADE, escaparHtml e as datas vem do comum.js
 const NOMES_STATUS = {
   novo: { texto: 'Novo', classe: 'status-recebida' },
   em_analise: { texto: 'Em análise', classe: 'status-em-analise' },
@@ -39,26 +34,6 @@ const NOMES_STATUS = {
 
 // Token guardado so enquanto a aba estiver aberta
 const CHAVE_TOKEN = 'tokenAdmin';
-
-// Troca caracteres especiais antes de colocar texto no HTML (protege contra XSS)
-function escaparHtml(texto) {
-  return String(texto)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
-// Mostra a data do banco (UTC) no formato brasileiro
-function formatarData(dataIso) {
-  return new Date(dataIso).toLocaleDateString('pt-BR');
-}
-
-// Mostra a data e a hora no formato brasileiro
-function formatarDataHora(dataIso) {
-  return new Date(dataIso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-}
 
 // Mostra o erro, a nao ser que a sessao ja tenha sido encerrada (ai o aviso ja apareceu)
 function avisarErro(erro) {
@@ -128,15 +103,25 @@ function sair() {
 // ---------- Resumo e lista de relatos ----------
 
 async function carregarPainel() {
-  corpoRelatos.innerHTML = '<tr><td colspan="5">Carregando...</td></tr>';
   try {
     const resumo = await pedirAoServidor('/api/admin/resumo');
     mostrarResumo(resumo);
+  } catch (erro) {
+    avisarErro(erro);
+  }
+  await carregarRelatos();
+}
 
-    const relatos = await pedirAoServidor('/api/admin/relatos');
+// Busca os relatos com os filtros escolhidos
+async function carregarRelatos() {
+  corpoRelatos.innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+  try {
+    const filtros = lerFormularioFiltros(formFiltros);
+    const relatos = await pedirAoServidor(`/api/admin/relatos?${filtros}`);
     mostrarRelatos(relatos);
   } catch (erro) {
-    corpoRelatos.innerHTML = `<tr><td colspan="5">${escaparHtml(erro.message)}</td></tr>`;
+    totalRelatos.textContent = '';
+    corpoRelatos.innerHTML = `<tr><td colspan="6">${escaparHtml(erro.message)}</td></tr>`;
   }
 }
 
@@ -150,14 +135,17 @@ function mostrarResumo(resumo) {
   document.getElementById('stat-recentes').textContent = resumo.recentes;
   document.getElementById('stat-novos').textContent = resumo.novos;
   document.getElementById('stat-analise').textContent = resumo.emAnalise;
+  document.getElementById('stat-graves').textContent = resumo.gravesAbertos;
 
   // Faixa de alerta: aparece so com recorrencia alta
   faixaAlerta.classList.toggle('hidden', resumo.situacao !== 'recorrencia_alta');
 }
 
 function mostrarRelatos(relatos) {
+  totalRelatos.textContent = `${relatos.length} relato(s)`;
+
   if (!relatos.length) {
-    corpoRelatos.innerHTML = '<tr><td colspan="5">Nenhum relato recebido ainda.</td></tr>';
+    corpoRelatos.innerHTML = '<tr><td colspan="6">Nenhum relato encontrado.</td></tr>';
     return;
   }
 
@@ -168,6 +156,7 @@ function mostrarRelatos(relatos) {
     return `
       <tr>
         <td>${formatarData(relato.dataEnvio)}</td>
+        <td>${etiquetaGravidade(relato.gravidade)}</td>
         <td class="texto-curto" title="${escaparHtml(relato.descricao)}">${escaparHtml(relato.descricao)}</td>
         <td>${escaparHtml(categoria)}</td>
         <td><span class="status-pill-table ${status.classe}">${escaparHtml(status.texto)}</span></td>
@@ -200,20 +189,26 @@ async function abrirRelato(id) {
 }
 
 function mostrarRelato(relato) {
-  relatoAberto = { id: relato.id, status: relato.status };
+  relatoAberto = { id: relato.id, status: relato.status, gravidade: relato.gravidade };
 
   // Dados do relato (textContent nao interpreta HTML)
   document.getElementById('relato-codigo').textContent = relato.codigo;
   document.getElementById('relato-data').textContent = formatarDataHora(relato.dataEnvio);
   document.getElementById('relato-categoria').textContent =
     NOMES_CATEGORIA[relato.categoria] || relato.categoria;
+  document.getElementById('relato-gravidade').innerHTML = etiquetaGravidade(relato.gravidade);
   document.getElementById('relato-descricao').textContent = relato.descricao;
+  preencherQuestionario(relato, 'relato');
 
-  // Marca o botao do status atual e limpa o campo
+  // Marca os botoes do status e da gravidade atuais e limpa o campo
   formRelato.elements.status.value = relato.status;
+  formRelato.elements.gravidade.value = relato.gravidade;
   campoProvidencia.value = '';
 
-  // Historico de providencias
+  // Cadeia de custodia
+  listaHistorico.innerHTML = montarHistorico(relato.historico);
+
+  // Providencias registradas
   if (!relato.providencias.length) {
     listaProvidencias.innerHTML = '<li>Nenhuma providência registrada ainda.</li>';
     return;
@@ -225,16 +220,18 @@ function mostrarRelato(relato) {
       </li>`).join('');
 }
 
-// Botao "Salvar alteracoes": grava a providencia (se tiver) e o status (se mudou)
+// Botao "Salvar alteracoes": grava a providencia (se tiver), o status e a gravidade (se mudaram)
 async function salvarRelato(evento) {
   evento.preventDefault();
   const botao = formRelato.querySelector('button[type="submit"]');
   const status = formRelato.elements.status.value;
+  const gravidade = formRelato.elements.gravidade.value;
   const texto = campoProvidencia.value.trim();
   const mudouStatus = status !== relatoAberto.status;
+  const mudouGravidade = gravidade !== relatoAberto.gravidade;
 
-  if (!texto && !mudouStatus) {
-    alert('Nada para salvar: mude o status ou escreva uma providência.');
+  if (!texto && !mudouStatus && !mudouGravidade) {
+    alert('Nada para salvar: mude o status, a gravidade ou escreva uma providência.');
     return;
   }
 
@@ -250,6 +247,12 @@ async function salvarRelato(evento) {
       await pedirAoServidor(`/api/admin/relatos/${relatoAberto.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
+      });
+    }
+    if (mudouGravidade) {
+      await pedirAoServidor(`/api/admin/relatos/${relatoAberto.id}/gravidade`, {
+        method: 'PATCH',
+        body: JSON.stringify({ gravidade }),
       });
     }
     alert('Alterações salvas.');
@@ -270,7 +273,16 @@ async function voltarParaLista() {
 
 // ---------- Ligando os botoes ----------
 
+// Coloca as opcoes nos filtros
+adicionarOpcoes(document.getElementById('filtro-status'), NOMES_STATUS);
+adicionarOpcoes(document.getElementById('filtro-gravidade'), NOMES_GRAVIDADE);
+adicionarOpcoes(document.getElementById('filtro-categoria'), NOMES_CATEGORIA);
+
 formLogin.addEventListener('submit', entrar);
+formFiltros.addEventListener('change', carregarRelatos); // mudou um filtro: busca de novo
+formFiltros.addEventListener('submit', (evento) => evento.preventDefault());
+// "Limpar filtros": espera o formulario limpar e busca de novo
+formFiltros.addEventListener('reset', () => setTimeout(carregarRelatos));
 document.getElementById('admin-sair').addEventListener('click', sair);
 document.getElementById('admin-atualizar').addEventListener('click', carregarPainel);
 corpoRelatos.addEventListener('click', clicarEngrenagem);

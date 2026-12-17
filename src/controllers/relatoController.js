@@ -2,6 +2,8 @@
 
 const Relato = require('../models/Relato');
 const Instituicao = require('../models/Instituicao');
+const Historico = require('../models/Historico');
+const { calcularGravidade } = require('../utils/gravidade');
 const gerarCodigo = require('../utils/gerarCodigo');
 const { avisarNovoRelato } = require('../utils/avisos');
 
@@ -9,16 +11,29 @@ const { avisarNovoRelato } = require('../utils/avisos');
 const MINIMO = 20;
 const MAXIMO = 5000;
 
+// Confere as respostas do questionario. Devolve a mensagem de erro ou null
+function conferirQuestionario(corpo) {
+  if (!Relato.VITIMAS.includes(corpo.vitima)) return 'Diga com quem aconteceu.';
+  if (!Relato.CATEGORIAS.includes(corpo.categoria)) return 'Escolha o que aconteceu.';
+  if (!Relato.FREQUENCIAS.includes(corpo.frequencia)) return 'Diga quantas vezes aconteceu.';
+  if (!Relato.PERIODOS.includes(corpo.periodo)) return 'Diga quando aconteceu.';
+  if (!Relato.LOCAIS.includes(corpo.localOcorrencia)) return 'Diga onde aconteceu.';
+  if (typeof corpo.houveFerimento !== 'boolean') return 'Responda se alguem se machucou.';
+  if (typeof corpo.riscoImediato !== 'boolean') return 'Responda se alguem esta em perigo.';
+  return null;
+}
+
 // POST /api/relatos - envia um relato e devolve o codigo
 async function enviar(req, res) {
-  const { categoria, descricao, idInstituicao } = req.body || {};
+  const corpo = req.body || {};
 
   // Validacao no servidor (nao confiar so na tela)
-  if (!Relato.CATEGORIAS.includes(categoria)) {
-    return res.status(400).json({ erro: 'Escolha uma categoria valida.' });
+  const erroQuestionario = conferirQuestionario(corpo);
+  if (erroQuestionario) {
+    return res.status(400).json({ erro: erroQuestionario });
   }
 
-  const texto = typeof descricao === 'string' ? descricao.trim() : '';
+  const texto = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : '';
   if (texto.length < MINIMO) {
     return res.status(400).json({ erro: `Descreva o que aconteceu com pelo menos ${MINIMO} caracteres.` });
   }
@@ -26,10 +41,24 @@ async function enviar(req, res) {
     return res.status(400).json({ erro: `A descricao pode ter no maximo ${MAXIMO} caracteres.` });
   }
 
-  const id = Number(idInstituicao);
+  const id = Number(corpo.idInstituicao);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ erro: 'Escolha a instituicao.' });
   }
+
+  // So os campos conhecidos vao para o banco (nada de dados extras de quem relatou)
+  const dados = {
+    categoria: corpo.categoria,
+    descricao: texto,
+    idInstituicao: id,
+    vitima: corpo.vitima,
+    frequencia: corpo.frequencia,
+    periodo: corpo.periodo,
+    localOcorrencia: corpo.localOcorrencia,
+    houveFerimento: corpo.houveFerimento,
+    riscoImediato: corpo.riscoImediato,
+  };
+  dados.gravidade = calcularGravidade(dados);
 
   try {
     // Confere se a escola existe
@@ -42,10 +71,17 @@ async function enviar(req, res) {
     for (let tentativa = 1; tentativa <= 5; tentativa++) {
       const codigo = gerarCodigo();
       try {
-        await Relato.criar({ codigo, categoria, descricao: texto, idInstituicao: id });
+        const idRelato = await Relato.criar({ ...dados, codigo });
+
+        // Primeiro registro da cadeia de custodia
+        await Historico.registrar({
+          idRelato,
+          acao: 'recebido',
+          detalhe: 'Relato registrado pelo canal anonimo',
+        });
 
         // Avisos por e-mail (sem await: o aluno nao espera o e-mail sair)
-        avisarNovoRelato(instituicao, categoria);
+        avisarNovoRelato(instituicao, dados.categoria, dados.gravidade);
 
         return res.status(201).json({ codigo });
       } catch (erro) {

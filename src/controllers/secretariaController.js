@@ -4,7 +4,9 @@ const Instituicao = require('../models/Instituicao');
 const Relato = require('../models/Relato');
 const bcrypt = require('bcryptjs');
 const Administrador = require('../models/Administrador');
+const Historico = require('../models/Historico');
 const recorrencia = require('../utils/recorrencia');
+const { lerFiltros } = require('../utils/filtros');
 
 // Molde simples de e-mail: algo@algo.algo
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -142,37 +144,18 @@ async function redefinirSenhaAdministrador(req, res) {
 }
 
 // GET /api/secretaria/relatos - relatos de todas as escolas (so leitura)
-// Filtros opcionais: ?idInstituicao=2&status=novo&categoria=cyberbullying
+// Filtros opcionais: ?idInstituicao=&status=&categoria=&gravidade=&dataInicio=&dataFim=&codigo=&ordem=
 async function listarRelatos(req, res) {
-  const { idInstituicao, status, categoria } = req.query;
-  const filtros = {};
-
-  // Cada filtro e opcional, mas se vier precisa ser valido
-  if (idInstituicao) {
-    const id = Number(idInstituicao);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ erro: 'Escola invalida.' });
-    }
-    filtros.idInstituicao = id;
-  }
-  if (status) {
-    if (!Relato.STATUS.includes(status)) {
-      return res.status(400).json({ erro: 'Status invalido.' });
-    }
-    filtros.status = status;
-  }
-  if (categoria) {
-    if (!Relato.CATEGORIAS.includes(categoria)) {
-      return res.status(400).json({ erro: 'Categoria invalida.' });
-    }
-    filtros.categoria = categoria;
+  const { filtros, erro } = lerFiltros(req.query);
+  if (erro) {
+    return res.status(400).json({ erro });
   }
 
   try {
-    const relatos = await Relato.listarTodos(filtros);
+    const relatos = await Relato.listar(filtros);
     res.json(relatos);
-  } catch (erro) {
-    console.error(erro);
+  } catch (erroBanco) {
+    console.error(erroBanco);
     res.status(500).json({ erro: 'Erro ao buscar os relatos.' });
   }
 }
@@ -185,10 +168,14 @@ async function abrirRelato(req, res) {
   }
 
   try {
-    const relato = await Relato.buscarPorId(id);
-    if (!relato) {
+    const existe = await Relato.buscarCompleto(id);
+    if (!existe) {
       return res.status(404).json({ erro: 'Relato nao encontrado.' });
     }
+
+    // Cadeia de custodia: a leitura da Secretaria tambem fica registrada
+    await Historico.registrarVisualizacao(id, req.usuario);
+    const relato = await Relato.buscarCompleto(id);
     res.json(relato);
   } catch (erro) {
     console.error(erro);

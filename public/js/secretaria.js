@@ -7,7 +7,7 @@
 //   POST /api/secretaria/administradores
 //   PATCH /api/secretaria/administradores/:id
 //   PATCH /api/secretaria/administradores/:id/senha
-//   GET  /api/secretaria/relatos?idInstituicao=&status=&categoria=
+//   GET  /api/secretaria/relatos?idInstituicao=&status=&gravidade=&categoria=&dataInicio=&dataFim=&codigo=&ordem=
 //   GET  /api/secretaria/relatos/:id
 
 // Elementos da pagina
@@ -25,8 +25,6 @@ const corpoRelatos = document.getElementById('corpo-relatos');
 const totalRelatos = document.getElementById('relatos-total');
 const formFiltros = document.getElementById('filtros-relatos');
 const filtroEscola = document.getElementById('filtro-escola');
-const filtroStatus = document.getElementById('filtro-status');
-const filtroCategoria = document.getElementById('filtro-categoria');
 const dialogo = document.getElementById('dialogo-relato');
 
 // Nome e cor de cada situacao na tela
@@ -35,45 +33,16 @@ const SITUACOES = {
   dentro_do_esperado: { texto: 'Dentro do esperado', classe: 'status-resolvida' },
 };
 
-// Nomes para mostrar na tela (o banco guarda o valor tecnico)
-const NOMES_CATEGORIA = {
-  apelidos_ou_humilhacao: 'Apelidos ou humilhação',
-  agressao_fisica: 'Agressão física',
-  cyberbullying: 'Cyberbullying',
-  exclusao_do_grupo: 'Exclusão do grupo',
-  discriminacao: 'Discriminação',
-  outro: 'Outro',
-};
-
+// NOMES_CATEGORIA, NOMES_GRAVIDADE, escaparHtml e as datas vem do comum.js
 const NOMES_STATUS = {
   novo: { texto: 'Novo', classe: 'status-recebida' },
   em_analise: { texto: 'Em análise', classe: 'status-em-analise' },
   concluido: { texto: 'Concluído', classe: 'status-resolvida' },
 };
 
-// Mostra a data do banco (UTC) no formato brasileiro
-function formatarData(dataIso) {
-  return new Date(dataIso).toLocaleDateString('pt-BR');
-}
-
-// Mostra a data e a hora no formato brasileiro
-function formatarDataHora(dataIso) {
-  return new Date(dataIso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-}
-
 // Token guardado so enquanto a aba estiver aberta
 const CHAVE_TOKEN = 'tokenSecretaria';
 const CHAVE_NOME = 'nomeSecretaria';
-
-// Troca caracteres especiais antes de colocar texto no HTML (protege contra XSS)
-function escaparHtml(texto) {
-  return String(texto)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 // Faz um pedido ao backend levando o token
 async function pedirAoServidor(endereco, opcoes = {}) {
@@ -140,12 +109,12 @@ function sair() {
 // ---------- Indicadores por escola ----------
 
 async function carregarIndicadores() {
-  corpoEscolas.innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+  corpoEscolas.innerHTML = '<tr><td colspan="7">Carregando...</td></tr>';
   try {
     const escolas = await pedirAoServidor('/api/secretaria/instituicoes');
     mostrarIndicadores(escolas);
   } catch (erro) {
-    corpoEscolas.innerHTML = `<tr><td colspan="6">${escaparHtml(erro.message)}</td></tr>`;
+    corpoEscolas.innerHTML = `<tr><td colspan="7">${escaparHtml(erro.message)}</td></tr>`;
   }
 }
 
@@ -183,7 +152,7 @@ function mostrarIndicadores(escolas) {
   filtroEscola.value = filtroEscolhido;
 
   if (!escolas.length) {
-    corpoEscolas.innerHTML = '<tr><td colspan="6">Nenhuma escola cadastrada.</td></tr>';
+    corpoEscolas.innerHTML = '<tr><td colspan="7">Nenhuma escola cadastrada.</td></tr>';
     return;
   }
 
@@ -197,6 +166,7 @@ function mostrarIndicadores(escolas) {
         <td>${Number(escola.total)}</td>
         <td>${Number(escola.recentes)}</td>
         <td>${Number(escola.emAberto)}</td>
+        <td>${Number(escola.gravesAbertos)}</td>
         <td><span class="status-pill-table ${situacao.classe}">${escaparHtml(situacao.texto)}</span></td>
       </tr>`;
   }).join('');
@@ -347,30 +317,16 @@ async function alterarAcesso(evento) {
 
 // ---------- Relatos da rede (so leitura) ----------
 
-// Coloca as opcoes de status e categoria nos filtros
-function prepararFiltros() {
-  Object.entries(NOMES_STATUS).forEach(([valor, info]) => {
-    filtroStatus.add(new Option(info.texto, valor));
-  });
-  Object.entries(NOMES_CATEGORIA).forEach(([valor, texto]) => {
-    filtroCategoria.add(new Option(texto, valor));
-  });
-}
-
 async function carregarRelatos() {
-  corpoRelatos.innerHTML = '<tr><td colspan="7">Carregando...</td></tr>';
-
-  // Monta o "?idInstituicao=2&status=novo" so com os filtros escolhidos
-  const filtros = new URLSearchParams();
-  if (filtroEscola.value) filtros.set('idInstituicao', filtroEscola.value);
-  if (filtroStatus.value) filtros.set('status', filtroStatus.value);
-  if (filtroCategoria.value) filtros.set('categoria', filtroCategoria.value);
+  corpoRelatos.innerHTML = '<tr><td colspan="8">Carregando...</td></tr>';
 
   try {
+    const filtros = lerFormularioFiltros(formFiltros);
     const relatos = await pedirAoServidor(`/api/secretaria/relatos?${filtros}`);
     mostrarRelatos(relatos);
   } catch (erro) {
-    corpoRelatos.innerHTML = `<tr><td colspan="7">${escaparHtml(erro.message)}</td></tr>`;
+    totalRelatos.textContent = '';
+    corpoRelatos.innerHTML = `<tr><td colspan="8">${escaparHtml(erro.message)}</td></tr>`;
   }
 }
 
@@ -378,7 +334,7 @@ function mostrarRelatos(relatos) {
   totalRelatos.textContent = `${relatos.length} relato(s)`;
 
   if (!relatos.length) {
-    corpoRelatos.innerHTML = '<tr><td colspan="7">Nenhum relato encontrado.</td></tr>';
+    corpoRelatos.innerHTML = '<tr><td colspan="8">Nenhum relato encontrado.</td></tr>';
     return;
   }
 
@@ -389,6 +345,7 @@ function mostrarRelatos(relatos) {
     return `
       <tr>
         <td>${formatarData(relato.dataEnvio)}</td>
+        <td>${etiquetaGravidade(relato.gravidade)}</td>
         <td>${escaparHtml(relato.instituicao)}</td>
         <td>${escaparHtml(relato.cidade)}</td>
         <td class="texto-curto" title="${escaparHtml(relato.descricao)}">${escaparHtml(relato.descricao)}</td>
@@ -426,7 +383,10 @@ function mostrarDetalhes(relato) {
     NOMES_CATEGORIA[relato.categoria] || relato.categoria;
   document.getElementById('det-status').textContent =
     (NOMES_STATUS[relato.status] || { texto: relato.status }).texto;
+  document.getElementById('det-gravidade').innerHTML = etiquetaGravidade(relato.gravidade);
   document.getElementById('det-descricao').textContent = relato.descricao;
+  preencherQuestionario(relato, 'det');
+  document.getElementById('det-historico').innerHTML = montarHistorico(relato.historico);
 
   const lista = document.getElementById('det-providencias');
   if (!relato.providencias.length) {
@@ -448,12 +408,18 @@ async function atualizarTudo() {
 
 // ---------- Ligando os botoes ----------
 
-prepararFiltros();
+// Coloca as opcoes nos filtros
+adicionarOpcoes(document.getElementById('filtro-status'), NOMES_STATUS);
+adicionarOpcoes(document.getElementById('filtro-gravidade'), NOMES_GRAVIDADE);
+adicionarOpcoes(document.getElementById('filtro-categoria'), NOMES_CATEGORIA);
+
 formLogin.addEventListener('submit', entrar);
 document.getElementById('secretaria-logout').addEventListener('click', sair);
 document.getElementById('secretaria-refresh').addEventListener('click', atualizarTudo);
 formFiltros.addEventListener('change', carregarRelatos); // mudou um filtro: busca de novo
 formFiltros.addEventListener('submit', (evento) => evento.preventDefault());
+// "Limpar filtros": espera o formulario limpar e busca de novo
+formFiltros.addEventListener('reset', () => setTimeout(carregarRelatos));
 corpoRelatos.addEventListener('click', abrirRelato);
 document.getElementById('dialogo-fechar').addEventListener('click', () => dialogo.close());
 formEscola.addEventListener('submit', cadastrarEscola);

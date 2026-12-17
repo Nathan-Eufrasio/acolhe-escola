@@ -30,10 +30,11 @@ app.get('/health', async (req, res) => {
       `SELECT COUNT(*) AS total
          FROM information_schema.tables
         WHERE table_schema = DATABASE()
-          AND table_name IN ('instituicao', 'administrador', 'secretaria_educacao', 'relato', 'providencia')`
+          AND table_name IN ('instituicao', 'administrador', 'secretaria_educacao',
+                             'relato', 'providencia', 'historico_relato')`
     );
 
-    if (Number(linhas[0].total) !== 5) {
+    if (Number(linhas[0].total) !== 6) {
       return res.status(503).json({ status: 'unavailable' });
     }
 

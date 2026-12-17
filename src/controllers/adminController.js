@@ -4,7 +4,10 @@
 const Relato = require('../models/Relato');
 const Providencia = require('../models/Providencia');
 const Instituicao = require('../models/Instituicao');
+const Historico = require('../models/Historico');
 const recorrencia = require('../utils/recorrencia');
+const { NIVEIS } = require('../utils/gravidade');
+const { lerFiltros } = require('../utils/filtros');
 
 // Tamanho do texto da providencia
 const PROVIDENCIA_MINIMO = 5;
@@ -36,17 +39,25 @@ async function resumo(req, res) {
 }
 
 // GET /api/admin/relatos - relatos da escola de quem esta logado
+// Filtros opcionais: ?status=&categoria=&gravidade=&dataInicio=&dataFim=&codigo=&ordem=
 async function listarRelatos(req, res) {
+  const { filtros, erro } = lerFiltros(req.query);
+  if (erro) {
+    return res.status(400).json({ erro });
+  }
+
   try {
-    const relatos = await Relato.listarPorInstituicao(req.usuario.idInstituicao);
+    // A escola vem do token: o admin nunca ve relatos de outra escola
+    filtros.idInstituicao = req.usuario.idInstituicao;
+    const relatos = await Relato.listar(filtros);
     res.json(relatos);
-  } catch (erro) {
-    console.error(erro);
+  } catch (erroBanco) {
+    console.error(erroBanco);
     res.status(500).json({ erro: 'Erro ao buscar os relatos.' });
   }
 }
 
-// GET /api/admin/relatos/:id - abre um relato da escola, com as providencias
+// GET /api/admin/relatos/:id - abre um relato da escola, com providencias e historico
 async function abrirRelato(req, res) {
   const id = lerIdRelato(req);
   if (!id) {
@@ -54,10 +65,14 @@ async function abrirRelato(req, res) {
   }
 
   try {
-    const relato = await Relato.buscarDaInstituicao(id, req.usuario.idInstituicao);
-    if (!relato) {
+    const existe = await Relato.buscarCompleto(id, req.usuario.idInstituicao);
+    if (!existe) {
       return res.status(404).json({ erro: 'Relato nao encontrado.' });
     }
+
+    // Cadeia de custodia: registra quem abriu e busca de novo para ja mostrar
+    await Historico.registrarVisualizacao(id, req.usuario);
+    const relato = await Relato.buscarCompleto(id, req.usuario.idInstituicao);
     res.json(relato);
   } catch (erro) {
     console.error(erro);
@@ -78,14 +93,60 @@ async function alterarStatus(req, res) {
   }
 
   try {
-    const alterou = await Relato.alterarStatus(id, req.usuario.idInstituicao, status);
-    if (!alterou) {
+    const relato = await Relato.buscarCompleto(id, req.usuario.idInstituicao);
+    if (!relato) {
       return res.status(404).json({ erro: 'Relato nao encontrado.' });
     }
+    if (relato.status === status) {
+      return res.json({ id, status });
+    }
+
+    await Relato.alterarStatus(id, req.usuario.idInstituicao, status);
+    await Historico.registrar({
+      idRelato: id,
+      acao: 'status_alterado',
+      detalhe: `${relato.status} -> ${status}`,
+      usuario: req.usuario,
+    });
     res.json({ id, status });
   } catch (erro) {
     console.error(erro);
     res.status(500).json({ erro: 'Erro ao alterar o status.' });
+  }
+}
+
+// PATCH /api/admin/relatos/:id/gravidade - a escola reclassifica a gravidade depois de analisar
+async function alterarGravidade(req, res) {
+  const id = lerIdRelato(req);
+  const { gravidade } = req.body || {};
+
+  if (!id) {
+    return res.status(400).json({ erro: 'Relato invalido.' });
+  }
+  if (!NIVEIS.includes(gravidade)) {
+    return res.status(400).json({ erro: 'Escolha uma gravidade valida.' });
+  }
+
+  try {
+    const relato = await Relato.buscarCompleto(id, req.usuario.idInstituicao);
+    if (!relato) {
+      return res.status(404).json({ erro: 'Relato nao encontrado.' });
+    }
+    if (relato.gravidade === gravidade) {
+      return res.json({ id, gravidade });
+    }
+
+    await Relato.alterarGravidade(id, req.usuario.idInstituicao, gravidade);
+    await Historico.registrar({
+      idRelato: id,
+      acao: 'gravidade_alterada',
+      detalhe: `${relato.gravidade} -> ${gravidade}`,
+      usuario: req.usuario,
+    });
+    res.json({ id, gravidade });
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ erro: 'Erro ao alterar a gravidade.' });
   }
 }
 
@@ -106,7 +167,7 @@ async function registrarProvidencia(req, res) {
 
   try {
     // O relato e desta escola?
-    const relato = await Relato.buscarDaInstituicao(id, req.usuario.idInstituicao);
+    const relato = await Relato.buscarCompleto(id, req.usuario.idInstituicao);
     if (!relato) {
       return res.status(404).json({ erro: 'Relato nao encontrado.' });
     }
@@ -117,6 +178,12 @@ async function registrarProvidencia(req, res) {
       idRelato: id,
       idAdministrador: req.usuario.id,
     });
+    await Historico.registrar({
+      idRelato: id,
+      acao: 'providencia_registrada',
+      detalhe: 'Providencia registrada',
+      usuario: req.usuario,
+    });
     res.status(201).json({ id: novoId, descricao: texto });
   } catch (erro) {
     console.error(erro);
@@ -124,4 +191,11 @@ async function registrarProvidencia(req, res) {
   }
 }
 
-module.exports = { resumo, listarRelatos, abrirRelato, alterarStatus, registrarProvidencia };
+module.exports = {
+  resumo,
+  listarRelatos,
+  abrirRelato,
+  alterarStatus,
+  alterarGravidade,
+  registrarProvidencia,
+};

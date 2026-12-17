@@ -1,33 +1,64 @@
 // Model do Relato
 
 const db = require('../config/db');
+const Historico = require('./Historico');
+
+// Colunas do relato que as telas da escola e da Secretaria usam
+const CAMPOS = `r.id, r.codigo_protocolo AS codigo, r.categoria, r.descricao, r.status,
+                r.gravidade, r.data_envio AS dataEnvio,
+                r.vitima, r.frequencia, r.periodo, r.local_ocorrencia AS localOcorrencia,
+                r.houve_ferimento AS houveFerimento, r.risco_imediato AS riscoImediato`;
+
+// O MySQL devolve BOOLEAN como 0/1: transforma em true/false (null continua null)
+function ajustarRelato(linha) {
+  const paraBooleano = (valor) => (valor === null ? null : Boolean(valor));
+  return {
+    ...linha,
+    houveFerimento: paraBooleano(linha.houveFerimento),
+    riscoImediato: paraBooleano(linha.riscoImediato),
+  };
+}
 
 class Relato {
 
-  // Categorias aceitas (iguais ao ENUM do banco)
+  // Tipos de intimidacao aceitos (iguais ao ENUM do banco)
   static CATEGORIAS = [
     'apelidos_ou_humilhacao',
     'agressao_fisica',
     'cyberbullying',
     'exclusao_do_grupo',
     'discriminacao',
+    'ameaca',
+    'assedio_sexual',
+    'dano_material',
     'outro',
   ];
 
-    // Status aceitos. Precisam ser iguais aos do ENUM no bd.sql
+  // Status aceitos. Precisam ser iguais aos do ENUM no bd.sql
   static STATUS = ['novo', 'em_analise', 'concluido'];
 
-  // Grava um relato novo (status e data o banco preenche)
-  static async criar({ codigo, categoria, descricao, idInstituicao, anexo = null }) {
+  // Respostas aceitas no questionario (iguais aos ENUM do banco)
+  static VITIMAS = ['eu', 'outra_pessoa'];
+  static FREQUENCIAS = ['primeira_vez', 'algumas_vezes', 'frequente'];
+  static PERIODOS = ['hoje', 'esta_semana', 'este_mes', 'mais_tempo'];
+  static LOCAIS = ['sala_de_aula', 'intervalo_patio', 'banheiro', 'entrada_saida',
+    'internet', 'transporte', 'outro'];
+
+  // Grava um relato novo (status e data o banco preenche) e devolve o id
+  static async criar(dados) {
     const [resultado] = await db.query(
-      `INSERT INTO relato (codigo_protocolo, categoria, descricao, id_instituicao, anexo)
-       VALUES (?, ?, ?, ?, ?)`,
-      [codigo, categoria, descricao, idInstituicao, anexo]
+      `INSERT INTO relato (codigo_protocolo, categoria, descricao, id_instituicao,
+                           vitima, frequencia, periodo, local_ocorrencia,
+                           houve_ferimento, risco_imediato, gravidade)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [dados.codigo, dados.categoria, dados.descricao, dados.idInstituicao,
+        dados.vitima, dados.frequencia, dados.periodo, dados.localOcorrencia,
+        dados.houveFerimento, dados.riscoImediato, dados.gravidade]
     );
     return resultado.insertId;
   }
 
-  // Busca o relato pelo codigo (para o aluno, sem a descricao)
+  // Busca o relato pelo codigo (para o aluno: sem a descricao e sem a gravidade)
   static async buscarPorCodigo(codigo) {
     // JOIN para pegar o nome da escola
     const [linhas] = await db.query(
@@ -39,14 +70,12 @@ class Relato {
       [codigo]
     );
 
-
-
     const relato = linhas[0];
     if (!relato) return null;
 
-    // Providencias que a escola ja registrou
+    // Providencias que a escola ja registrou (sem dizer quem registrou)
     const [providencias] = await db.query(
-      `SELECT descricao, data_registro
+      `SELECT descricao, data_registro AS dataRegistro
          FROM providencia
         WHERE id_relato = ?
         ORDER BY data_registro`,
@@ -64,26 +93,14 @@ class Relato {
     };
   }
 
-    // Lista os relatos de uma escola, do mais novo para o mais antigo
-  static async listarPorInstituicao(idInstituicao) {
-    const [linhas] = await db.query(
-      `SELECT id, codigo_protocolo AS codigo, categoria, descricao, status,
-              data_envio AS dataEnvio
-         FROM relato
-        WHERE id_instituicao = ?
-        ORDER BY data_envio DESC, id DESC`,
-      [idInstituicao]
-    );
-    return linhas;
-  }
-
   // Conta os relatos de uma escola (cartoes do painel)
   static async resumoDaInstituicao(idInstituicao, dias) {
     const [linhas] = await db.query(
       `SELECT COUNT(*) AS total,
               COUNT(CASE WHEN data_envio >= NOW() - INTERVAL ? DAY THEN 1 END) AS recentes,
               COUNT(CASE WHEN status = 'novo' THEN 1 END) AS novos,
-              COUNT(CASE WHEN status = 'em_analise' THEN 1 END) AS emAnalise
+              COUNT(CASE WHEN status = 'em_analise' THEN 1 END) AS emAnalise,
+              COUNT(CASE WHEN gravidade = 'alta' AND status <> 'concluido' THEN 1 END) AS gravesAbertos
          FROM relato
         WHERE id_instituicao = ?`,
       [dias, idInstituicao]
@@ -91,21 +108,80 @@ class Relato {
     return linhas[0];
   }
 
-    // Busca um relato pelo id, so se for da escola informada (null se nao achar)
-  static async buscarDaInstituicao(id, idInstituicao) {
+  // Lista relatos com filtros opcionais.
+  // A escola sempre manda o proprio idInstituicao; a Secretaria pode deixar vazio (todas).
+  // Os valores ja chegam validados pelo utils/filtros.js e sempre vao pelo "?"
+  static async listar(filtros = {}) {
+    const condicoes = [];
+    const valores = [];
+
+    if (filtros.idInstituicao) {
+      condicoes.push('r.id_instituicao = ?');
+      valores.push(filtros.idInstituicao);
+    }
+    if (filtros.status) {
+      condicoes.push('r.status = ?');
+      valores.push(filtros.status);
+    }
+    if (filtros.categoria) {
+      condicoes.push('r.categoria = ?');
+      valores.push(filtros.categoria);
+    }
+    if (filtros.gravidade) {
+      condicoes.push('r.gravidade = ?');
+      valores.push(filtros.gravidade);
+    }
+    if (filtros.dataInicio) {
+      condicoes.push('r.data_envio >= ?');
+      valores.push(filtros.dataInicio);
+    }
+    if (filtros.dataFim) {
+      // ate o fim do dia escolhido
+      condicoes.push('r.data_envio < DATE_ADD(?, INTERVAL 1 DAY)');
+      valores.push(filtros.dataFim);
+    }
+    if (filtros.codigo) {
+      condicoes.push('r.codigo_protocolo = ?');
+      valores.push(filtros.codigo);
+    }
+    const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
+
+    // Mais graves primeiro (padrao) ou mais recentes primeiro
+    const ordem = filtros.ordem === 'recentes'
+      ? 'r.data_envio DESC, r.id DESC'
+      : "FIELD(r.gravidade, 'alta', 'media', 'baixa'), r.data_envio DESC, r.id DESC";
+
     const [linhas] = await db.query(
-      `SELECT id, codigo_protocolo AS codigo, categoria, descricao, status,
-              data_envio AS dataEnvio
-         FROM relato
-        WHERE id = ? AND id_instituicao = ?`,
-      [id, idInstituicao]
+      `SELECT ${CAMPOS}, i.id AS idInstituicao, i.nome AS instituicao, i.cidade
+         FROM relato r
+         JOIN instituicao i ON i.id = r.id_instituicao
+         ${where}
+        ORDER BY ${ordem}`,
+      valores
+    );
+    return linhas.map(ajustarRelato);
+  }
+
+  // Busca um relato completo: dados, providencias e historico (null se nao achar).
+  // Com idInstituicao, so acha se o relato for daquela escola.
+  static async buscarCompleto(id, idInstituicao = null) {
+    const condicao = idInstituicao ? 'AND r.id_instituicao = ?' : '';
+    const valores = idInstituicao ? [id, idInstituicao] : [id];
+
+    const [linhas] = await db.query(
+      `SELECT ${CAMPOS}, i.nome AS instituicao, i.cidade
+         FROM relato r
+         JOIN instituicao i ON i.id = r.id_instituicao
+        WHERE r.id = ? ${condicao}`,
+      valores
     );
 
     const relato = linhas[0];
     if (!relato) return null;
 
     const providencias = await Relato.listarProvidencias(id);
-    return { ...relato, providencias };
+    const historico = await Historico.listarDoRelato(id);
+    return { ...ajustarRelato(relato), providencias, historico };
   }
 
   // Providencias de um relato, com o e-mail de quem registrou
@@ -121,56 +197,6 @@ class Relato {
     return providencias;
   }
 
-  // Lista os relatos de todas as escolas, com filtros opcionais (Secretaria)
-  static async listarTodos({ idInstituicao, status, categoria } = {}) {
-    // Monta o WHERE so com os filtros que vieram. O valor sempre vai pelo "?"
-    const condicoes = [];
-    const valores = [];
-    if (idInstituicao) {
-      condicoes.push('r.id_instituicao = ?');
-      valores.push(idInstituicao);
-    }
-    if (status) {
-      condicoes.push('r.status = ?');
-      valores.push(status);
-    }
-    if (categoria) {
-      condicoes.push('r.categoria = ?');
-      valores.push(categoria);
-    }
-    const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
-
-    const [linhas] = await db.query(
-      `SELECT r.id, r.codigo_protocolo AS codigo, r.categoria, r.descricao, r.status,
-              r.data_envio AS dataEnvio, i.id AS idInstituicao,
-              i.nome AS instituicao, i.cidade
-         FROM relato r
-         JOIN instituicao i ON i.id = r.id_instituicao
-         ${where}
-        ORDER BY r.data_envio DESC, r.id DESC`,
-      valores
-    );
-    return linhas;
-  }
-
-  // Busca um relato de qualquer escola, com a escola e as providencias (Secretaria)
-  static async buscarPorId(id) {
-    const [linhas] = await db.query(
-      `SELECT r.id, r.codigo_protocolo AS codigo, r.categoria, r.descricao, r.status,
-              r.data_envio AS dataEnvio, i.nome AS instituicao, i.cidade
-         FROM relato r
-         JOIN instituicao i ON i.id = r.id_instituicao
-        WHERE r.id = ?`,
-      [id]
-    );
-
-    const relato = linhas[0];
-    if (!relato) return null;
-
-    const providencias = await Relato.listarProvidencias(id);
-    return { ...relato, providencias };
-  }
-
   // Muda o status, so se o relato for da escola informada
   static async alterarStatus(id, idInstituicao, status) {
     const [resultado] = await db.query(
@@ -180,6 +206,14 @@ class Relato {
     return resultado.affectedRows > 0;
   }
 
+  // Muda a gravidade (reclassificacao feita pela escola)
+  static async alterarGravidade(id, idInstituicao, gravidade) {
+    const [resultado] = await db.query(
+      'UPDATE relato SET gravidade = ? WHERE id = ? AND id_instituicao = ?',
+      [gravidade, id, idInstituicao]
+    );
+    return resultado.affectedRows > 0;
+  }
 }
 
 module.exports = Relato;

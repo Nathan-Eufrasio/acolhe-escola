@@ -7,22 +7,20 @@ const formRelato = document.getElementById('report-form');
 const selectCidade = document.getElementById('cidade');
 const selectInstituicao = document.getElementById('instituicao');
 const selectCategoria = document.getElementById('categoria');
+const selectVitima = document.getElementById('vitima');
+const selectFrequencia = document.getElementById('frequencia');
+const selectPeriodo = document.getElementById('periodo');
+const selectLocal = document.getElementById('local');
+const selectFerimento = document.getElementById('ferimento');
+const selectRisco = document.getElementById('risco');
+const avisoAjuda = document.getElementById('ajuda-urgente');
 const campoDescricao = document.getElementById('description');
 const elementoCodigo = document.getElementById('tracking-code');
 const formConsulta = document.getElementById('consult-form');
 const campoCodigo = document.getElementById('consult-code');
 const resultadoConsulta = document.getElementById('consult-result');
 
-// Nomes para mostrar na tela
-const NOMES_CATEGORIA = {
-  apelidos_ou_humilhacao: 'Apelidos ou humilhação',
-  agressao_fisica: 'Agressão física',
-  cyberbullying: 'Cyberbullying',
-  exclusao_do_grupo: 'Exclusão do grupo',
-  discriminacao: 'Discriminação',
-  outro: 'Outro',
-};
-
+// NOMES_CATEGORIA, escaparHtml e formatarDataHora vem do comum.js
 const NOMES_STATUS = {
   novo: { texto: 'Recebido', fundo: 'rgba(59, 130, 246, 0.12)', cor: '#1d4ed8' },
   em_analise: { texto: 'Em análise', fundo: 'rgba(245, 158, 11, 0.14)', cor: '#b45309' },
@@ -37,24 +35,6 @@ function mostrarTela(idTela) {
   resultadoConsulta.classList.add('hidden');
   document.getElementById(idTela).classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// Protege contra XSS (codigo malicioso no texto)
-function escaparHtml(texto) {
-  return String(texto)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
-// Mostra a data no horario local
-function formatarData(dataIso) {
-  return new Date(dataIso).toLocaleString('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
 }
 
 // Faz o pedido ao servidor e devolve a resposta em JSON
@@ -123,12 +103,21 @@ async function enviarRelato(evento) {
   // Dados no formato que o servidor espera
   const relato = {
     idInstituicao: Number(selectInstituicao.value),
+    vitima: selectVitima.value,
     categoria: selectCategoria.value,
+    frequencia: selectFrequencia.value,
+    periodo: selectPeriodo.value,
+    localOcorrencia: selectLocal.value,
+    houveFerimento: selectFerimento.value === 'sim',
+    riscoImediato: selectRisco.value === 'sim',
     descricao: campoDescricao.value.trim(),
   };
 
-  if (!relato.idInstituicao || !relato.categoria || relato.descricao.length < 20) {
-    alert('Preencha todos os campos. A descrição precisa de pelo menos 20 caracteres.');
+  // O "required" do HTML ja confere, mas o JavaScript confere de novo
+  const faltaResposta = [selectVitima, selectCategoria, selectFrequencia, selectPeriodo,
+    selectLocal, selectFerimento, selectRisco].some((select) => !select.value);
+  if (!relato.idInstituicao || faltaResposta || relato.descricao.length < 20) {
+    alert('Responda todas as perguntas. A descrição precisa de pelo menos 20 caracteres.');
     return;
   }
 
@@ -139,6 +128,9 @@ async function enviarRelato(evento) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(relato),
     });
+
+    // Se alguem se machucou ou esta em perigo, mostra os telefones de ajuda
+    avisoAjuda.classList.toggle('hidden', !(relato.houveFerimento || relato.riscoImediato));
 
     formRelato.reset();
     preencherSelect(selectInstituicao, 'Escolha a cidade primeiro', []);
@@ -177,7 +169,7 @@ function mostrarResultado(relato) {
   // Lista de providencias da escola
   const providencias = relato.providencias.length
     ? relato.providencias
-        .map((p) => `<li><strong>${formatarData(p.data_registro)}:</strong> ${escaparHtml(p.descricao)}</li>`)
+        .map((p) => `<li><strong>${formatarDataHora(p.dataRegistro)}:</strong> ${escaparHtml(p.descricao)}</li>`)
         .join('')
     : '<li>Nenhuma providência registrada ainda.</li>';
 
@@ -186,7 +178,7 @@ function mostrarResultado(relato) {
     <p><strong>Código:</strong> ${escaparHtml(relato.codigo)}</p>
     <p style="margin-top: 10px;"><strong>Instituição:</strong> ${escaparHtml(relato.instituicao)}</p>
     <p style="margin-top: 10px;"><strong>Categoria:</strong> ${escaparHtml(NOMES_CATEGORIA[relato.categoria] || relato.categoria)}</p>
-    <p style="margin-top: 10px;"><strong>Enviado em:</strong> ${formatarData(relato.dataEnvio)}</p>
+    <p style="margin-top: 10px;"><strong>Enviado em:</strong> ${formatarDataHora(relato.dataEnvio)}</p>
     <div style="margin-top: 14px; border-radius: 16px; padding: 12px 14px; background: ${status.fundo}; color: ${status.cor}; font-weight: 700;">
       ${escaparHtml(status.texto)}
     </div>

@@ -397,11 +397,6 @@
       font-family: 'Inter', sans-serif;
     }
 
-    input[type="file"] {
-      padding: 12px 14px;
-      background: rgba(248, 250, 252, 0.95);
-    }
-
     select:focus,
     textarea:focus,
     input:focus {
@@ -509,11 +504,15 @@
       margin-top: 18px;
     }
 
-    .muted-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-      line-height: 1.7;
-      text-align: center;
+    .ajuda-urgente {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      border-radius: 18px;
+      background: rgba(220, 38, 38, 0.08);
+      color: #991b1b;
+      font-size: 0.9rem;
+      line-height: 1.6;
     }
 
     /* Link para a area da escola e da Secretaria, em formato de pilula */
@@ -637,33 +636,91 @@
               </select>
             </div>
 
-            <!-- Os "value" precisam ser iguais ao ENUM da coluna categoria no bd.sql -->
+            <!-- Questionario: os "value" precisam ser iguais aos ENUM da tabela relato no bd.sql.
+                 Nenhuma pergunta pede nome, turma ou algo que identifique quem relata (RF10). -->
+            <div>
+              <label for="vitima">Com quem aconteceu? *</label>
+              <select id="vitima" required>
+                <option value="">Selecione</option>
+                <option value="eu">Comigo</option>
+                <option value="outra_pessoa">Com outra pessoa (eu vi ou fiquei sabendo)</option>
+              </select>
+            </div>
+
             <div>
               <label for="categoria">O que aconteceu? *</label>
               <select id="categoria" required>
                 <option value="">Selecione</option>
-                <option value="apelidos_ou_humilhacao">Apelidos ou humilhação</option>
-                <option value="agressao_fisica">Agressão física</option>
+                <option value="apelidos_ou_humilhacao">Apelidos, xingamentos ou humilhação</option>
+                <option value="agressao_fisica">Agressão física (empurrão, soco, chute)</option>
+                <option value="ameaca">Ameaça ou intimidação</option>
                 <option value="cyberbullying">Cyberbullying (redes sociais, mensagens)</option>
                 <option value="exclusao_do_grupo">Exclusão do grupo</option>
-                <option value="discriminacao">Discriminação</option>
+                <option value="discriminacao">Discriminação (cor, religião, gênero, deficiência...)</option>
+                <option value="assedio_sexual">Assédio ou violência sexual</option>
+                <option value="dano_material">Pegaram ou estragaram objetos</option>
                 <option value="outro">Outro</option>
               </select>
             </div>
 
             <div>
-              <label for="description">Descrição *</label>
-              <textarea id="description" name="description" rows="5" minlength="20" maxlength="5000" placeholder="Descreva o que aconteceu (mín. 20 caracteres)" required></textarea>
-              <p class="helper-text">Mínimo de 20 caracteres para garantir informações úteis e mais segurança para a análise.</p>
+              <label for="frequencia">Quantas vezes isso já aconteceu? *</label>
+              <select id="frequencia" required>
+                <option value="">Selecione</option>
+                <option value="primeira_vez">Foi a primeira vez</option>
+                <option value="algumas_vezes">Algumas vezes</option>
+                <option value="frequente">Acontece sempre (toda semana ou mais)</option>
+              </select>
             </div>
 
-            <!-- ANEXOS: desligado por enquanto. Volta no passo dos anexos (upload seguro).
             <div>
-              <label for="attachment">Evidências (opcional)</label>
-              <input id="attachment" name="attachment" type="file" accept="image/*,video/*,application/pdf" />
-              <p class="helper-text">Formatos aceitos: JPG, PNG, MP4, PDF · Máx. 10 MB</p>
+              <label for="periodo">Quando aconteceu pela última vez? *</label>
+              <select id="periodo" required>
+                <option value="">Selecione</option>
+                <option value="hoje">Hoje</option>
+                <option value="esta_semana">Nesta semana</option>
+                <option value="este_mes">Neste mês</option>
+                <option value="mais_tempo">Há mais de um mês</option>
+              </select>
             </div>
-            -->
+
+            <div>
+              <label for="local">Onde aconteceu? *</label>
+              <select id="local" required>
+                <option value="">Selecione</option>
+                <option value="sala_de_aula">Na sala de aula</option>
+                <option value="intervalo_patio">No intervalo, pátio ou quadra</option>
+                <option value="banheiro">No banheiro</option>
+                <option value="entrada_saida">Na entrada ou saída da escola</option>
+                <option value="internet">Na internet ou redes sociais</option>
+                <option value="transporte">No transporte escolar</option>
+                <option value="outro">Em outro lugar</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="ferimento">Alguém se machucou? *</label>
+              <select id="ferimento" required>
+                <option value="">Selecione</option>
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="risco">Alguém está em perigo ou com medo de ir à escola? *</label>
+              <select id="risco" required>
+                <option value="">Selecione</option>
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="description">Conte o que aconteceu *</label>
+              <textarea id="description" name="description" rows="5" minlength="20" maxlength="5000" placeholder="Descreva o que aconteceu (mín. 20 caracteres)" required></textarea>
+              <p class="helper-text">Para proteger você, não escreva o seu nome. Mínimo de 20 caracteres.</p>
+            </div>
 
             <button type="submit" class="primary-button">Enviar com segurança</button>
           </form>
@@ -678,6 +735,13 @@
             <h3>Denúncia enviada!</h3>
           </div>
           <p>Sua denúncia foi recebida com segurança. A equipe responsável irá avaliar o caso em até 48 horas.</p>
+
+          <!-- Aparece quando o aluno diz que alguem se machucou ou esta em perigo -->
+          <div id="ajuda-urgente" class="ajuda-urgente hidden">
+            <strong>Se alguém está em perigo agora, não espere:</strong>
+            procure um adulto de confiança na escola ou ligue <strong>190</strong> (Polícia Militar).
+            Você também pode ligar para o <strong>Disque 100</strong> (Direitos Humanos, gratuito, 24 horas).
+          </div>
 
           <div class="code-box">
             <span class="label">Seu código de acompanhamento</span>
@@ -717,6 +781,7 @@
     <a class="admin-access" href="admin.html"><span aria-hidden="true">🔐</span> Acesso administrativo</a>
   </div>
 
+  <script src="js/comum.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

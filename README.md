@@ -37,11 +37,34 @@ Esta configuracao usa o Render para o app e o TiDB Cloud Starter como banco comp
 5. Gere uma chave exclusiva para `JWT_SECRET` localmente com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` e cadastre o resultado no Render. Nunca coloque essa chave, senha do banco ou credenciais no GitHub.
 6. Depois do deploy, crie a conta inicial da Secretaria executando `node scripts/criarSecretaria.js "Nome" email senha` em uma copia local do projeto configurada para apontar ao banco remoto, com `DB_SSL=true` no `.env`. Nao compartilhe os dados de conexao nem use uma senha real de outros servicos.
 
-O Render so considera o servico pronto quando `/health` confirma a conexao e as cinco tabelas essenciais do banco. O endereco publico aparece no painel do Render quando o deploy terminar. Se o servico ficar inativo, o primeiro acesso pode demorar enquanto ele inicia. Para uso real, migre para hospedagem com persistencia, backups e controles de acesso apropriados antes de inserir qualquer dado pessoal.
+O Render so considera o servico pronto quando `/health` confirma a conexao e as seis tabelas essenciais do banco. O endereco publico aparece no painel do Render quando o deploy terminar. Se o servico ficar inativo, o primeiro acesso pode demorar enquanto ele inicia. Para uso real, migre para hospedagem com persistencia, backups e controles de acesso apropriados antes de inserir qualquer dado pessoal.
+
+## Atualizar um banco que ja esta no ar (versao 2)
+
+A versao 2 trouxe o questionario, a gravidade, os filtros e o historico (cadeia de custodia).
+Quem criou o banco antes dela precisa rodar `database/atualizacao-v2.sql` **uma vez**, **antes** de publicar o codigo novo
+(no TiDB: SQL Editor > colar o arquivo > Run; no Docker: phpMyAdmin > aba SQL). Nenhum relato e apagado.
+Se o codigo subir antes, o `/health` acusa a tabela que falta e o Render continua com a versao anterior no ar.
+
+## Gravidade dos relatos
+
+Calculada no envio pelo `src/utils/gravidade.js`, a partir das respostas do questionario:
+
+- **Alta direto:** alguem se machucou, alguem esta em perigo/com medo de ir a escola, ou assedio/violencia sexual.
+- **Pontos:** peso do tipo (assedio 4; agressao fisica e ameaca 3; discriminacao e cyberbullying 2; demais 1)
+  + repeticao (primeira vez 0; algumas vezes 1; frequente 2). **4 ou mais = alta, 2 ou 3 = media, 1 = baixa.**
+
+A escola pode reclassificar depois de analisar; a mudanca fica no historico. O aluno nao ve a gravidade.
+
+## Historico do relato (cadeia de custodia)
+
+A tabela `historico_relato` registra, com data e autor: recebimento, cada visualizacao (escola ou Secretaria,
+no maximo uma por pessoa a cada 30 minutos), mudanca de status, mudanca de gravidade e providencia registrada.
+Nao existe rota para editar nem apagar o historico. Ele guarda so acoes da equipe e do sistema, nunca dados do estudante (RF10).
 
 ## Avisos por e-mail
 
-Quando um relato chega, a escola recebe um e-mail (sem o texto do relato e sem dados de quem relatou). Quando uma escola chega a 5 relatos em 30 dias, a Secretaria recebe um alerta de recorrencia.
+Quando um relato chega, a escola recebe um e-mail (sem o texto do relato e sem dados de quem relatou). Se a gravidade for alta, o assunto avisa que e prioritario. Quando uma escola chega a 5 relatos em 30 dias, a Secretaria recebe um alerta de recorrencia.
 
 - **Para testar:** deixe `SMTP_HOST` vazio no `.env`. O e-mail aparece no terminal do `npm start`.
 - **Para enviar de verdade (Gmail):** ative a verificacao em duas etapas na conta, crie uma *senha de app* e preencha no `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` (o e-mail) e `SMTP_PASS` (a senha de app).
@@ -54,8 +77,8 @@ src/config/      conexao com o MySQL (db.js)
 src/models/      MODEL: unica camada que escreve SQL (um arquivo por classe do diagrama)
 src/controllers/ CONTROLLER: recebe o pedido, valida, chama o model, responde
 src/routes/      liga cada URL a uma funcao do controller
-src/utils/       funcoes de apoio (gerarCodigo.js)
-database/bd.sql  script do banco
+src/utils/       funcoes de apoio (codigo, gravidade, filtros, e-mail, recorrencia)
+database/        bd.sql (banco novo) e atualizacao-v2.sql (banco que ja existia)
 server.js        ponto de partida: liga tudo
 ```
 
@@ -65,8 +88,14 @@ server.js        ponto de partida: liga tudo
 |---|---|---|
 | GET | `/api/cidades` | Lista as cidades com instituicoes cadastradas |
 | GET | `/api/instituicoes?cidade=Palmas` | Lista as instituicoes de uma cidade |
-| POST | `/api/relatos` | Envia um relato. Corpo: `{ categoria, descricao, idInstituicao }`. Responde `{ codigo }` |
+| POST | `/api/relatos` | Envia um relato. Corpo: `{ idInstituicao, vitima, categoria, frequencia, periodo, localOcorrencia, houveFerimento, riscoImediato, descricao }`. Responde `{ codigo }` |
 | GET | `/api/relatos/:codigo` | Consulta um relato (sem a descricao) com status e providencias |
+| GET | `/api/admin/relatos` | Relatos da escola logada. Filtros: `status`, `gravidade`, `categoria`, `dataInicio`, `dataFim` (AAAA-MM-DD), `codigo`, `ordem` (`gravidade` ou `recentes`) |
+| GET | `/api/admin/relatos/:id` | Abre um relato com providencias e historico (registra a visualizacao) |
+| PATCH | `/api/admin/relatos/:id/status` | Muda o status (fica no historico) |
+| PATCH | `/api/admin/relatos/:id/gravidade` | Reclassifica a gravidade (fica no historico) |
+| POST | `/api/admin/relatos/:id/providencias` | Registra uma providencia (fica no historico) |
+| GET | `/api/secretaria/relatos` | Relatos de todas as escolas, mesmos filtros + `idInstituicao` (so leitura) |
 
 ## Problemas comuns no Windows
 

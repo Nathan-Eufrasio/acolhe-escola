@@ -47,7 +47,8 @@ async function loginSecretaria(req, res) {
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
 
-    const token = gerarToken({ tipo: 'secretaria', id: conta.id });
+    // O e-mail vai no token para identificar quem agiu no historico do relato
+    const token = gerarToken({ tipo: 'secretaria', id: conta.id, login: conta.email });
 
     res.json({ token, nome: conta.nome });
   } catch (erro) {
@@ -84,6 +85,7 @@ async function loginAdmin(req, res) {
     const token = gerarToken({
       tipo: 'admin',
       id: conta.id,
+      login: conta.login,
       idInstituicao: conta.id_instituicao,
     });
 
@@ -94,9 +96,4 @@ async function loginAdmin(req, res) {
   }
 }
 
-// GET /api/auth/eu - devolve os dados de quem esta logado
-function quemSouEu(req, res) {
-  res.json(req.usuario);
-}
-
-module.exports = { loginSecretaria, loginAdmin, quemSouEu };
+module.exports = { loginSecretaria, loginAdmin };

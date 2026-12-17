@@ -99,6 +99,11 @@
             <strong id="stat-analise">0</strong>
             <p>Sendo acompanhados</p>
           </article>
+          <article class="stat-card accent-red">
+            <div class="stat-top"><span class="stat-icon" aria-hidden="true">🚨</span><span class="stat-tag">Prioridade</span></div>
+            <strong id="stat-graves">0</strong>
+            <p>Graves em aberto</p>
+          </article>
         </div>
 
         <!-- Faixa de alerta (so aparece com recorrencia alta) -->
@@ -110,20 +115,44 @@
         <section class="data-panel">
           <div class="panel-head">
             <h3>Relatos recebidos</h3>
+            <span id="relatos-total" class="settings-description"></span>
             <button id="admin-atualizar" type="button" class="ghost-btn">Atualizar</button>
           </div>
+
+          <!-- Filtros: o "name" de cada campo vira o parametro na URL (?status=novo...) -->
+          <form id="filtros-relatos" class="filtros">
+            <label for="filtro-status">Status</label>
+            <select id="filtro-status" name="status"><option value="">Todos</option></select>
+            <label for="filtro-gravidade">Gravidade</label>
+            <select id="filtro-gravidade" name="gravidade"><option value="">Todas</option></select>
+            <label for="filtro-categoria">Categoria</label>
+            <select id="filtro-categoria" name="categoria"><option value="">Todas</option></select>
+            <label for="filtro-inicio">De</label>
+            <input id="filtro-inicio" name="dataInicio" type="date" />
+            <label for="filtro-fim">Até</label>
+            <input id="filtro-fim" name="dataFim" type="date" />
+            <label for="filtro-codigo">Código</label>
+            <input id="filtro-codigo" name="codigo" type="text" maxlength="12" placeholder="Ex.: K7MX3QPA" autocomplete="off" />
+            <label for="filtro-ordem">Ordenar</label>
+            <select id="filtro-ordem" name="ordem">
+              <option value="gravidade">Mais graves primeiro</option>
+              <option value="recentes">Mais recentes primeiro</option>
+            </select>
+            <button type="reset" class="ghost-btn">Limpar filtros</button>
+          </form>
+
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Data</th><th>Relato</th><th>Categoria</th><th>Status</th><th>Editar</th></tr>
+                <tr><th>Data</th><th>Gravidade</th><th>Relato</th><th>Categoria</th><th>Status</th><th>Editar</th></tr>
               </thead>
               <tbody id="corpo-relatos"></tbody>
             </table>
           </div>
         </section>
       </main>
-      
-            <!-- Tela de gerenciar um relato (abre pela engrenagem) -->
+
+      <!-- Tela de gerenciar um relato (abre pela engrenagem) -->
       <main id="tela-relato" class="content painel-escola hidden">
         <div class="content-header">
           <div>
@@ -138,6 +167,17 @@
           <dl class="relato-dados">
             <div><dt>Data</dt><dd id="relato-data"></dd></div>
             <div><dt>Categoria</dt><dd id="relato-categoria"></dd></div>
+            <div><dt>Gravidade</dt><dd id="relato-gravidade"></dd></div>
+          </dl>
+
+          <!-- Respostas do questionario -->
+          <dl class="relato-dados">
+            <div><dt>Vítima</dt><dd id="relato-vitima"></dd></div>
+            <div><dt>Quantas vezes</dt><dd id="relato-frequencia"></dd></div>
+            <div><dt>Última vez</dt><dd id="relato-periodo"></dd></div>
+            <div><dt>Onde</dt><dd id="relato-local"></dd></div>
+            <div><dt>Alguém se machucou</dt><dd id="relato-ferimento"></dd></div>
+            <div><dt>Perigo ou medo de ir à escola</dt><dd id="relato-risco"></dd></div>
           </dl>
           <h3 class="relato-titulo">Relato</h3>
           <p id="relato-descricao" class="relato-texto"></p>
@@ -151,6 +191,14 @@
               <label><input type="radio" name="status" value="novo" /><span>Novo</span></label>
               <label><input type="radio" name="status" value="em_analise" /><span>Em análise</span></label>
               <label><input type="radio" name="status" value="concluido" /><span>Concluído</span></label>
+            </fieldset>
+
+            <!-- A gravidade e calculada pelo sistema; a equipe pode ajustar depois de analisar -->
+            <fieldset class="grupo-status">
+              <legend>Gravidade <small class="dica">(calculada pelo sistema; ajuste se a análise indicar outra)</small></legend>
+              <label><input type="radio" name="gravidade" value="baixa" /><span>Baixa</span></label>
+              <label><input type="radio" name="gravidade" value="media" /><span>Média</span></label>
+              <label><input type="radio" name="gravidade" value="alta" /><span>Alta</span></label>
             </fieldset>
 
             <label for="relato-providencia">Registrar providência</label>
@@ -168,10 +216,20 @@
           </div>
           <ul id="lista-providencias" class="lista-providencias"></ul>
         </section>
+
+        <!-- Cadeia de custodia: tudo que aconteceu com o relato, em ordem -->
+        <section class="data-panel">
+          <div class="panel-head">
+            <h3>Histórico do relato (cadeia de custódia)</h3>
+          </div>
+          <p class="settings-description">Registro automático de quem acessou e alterou este relato. Não pode ser editado nem apagado.</p>
+          <ul id="lista-historico" class="lista-providencias"></ul>
+        </section>
       </main>
 
     </div>
 
+    <script src="js/comum.js"></script>
     <script src="js/admin.js"></script>
   </body>
 </html>

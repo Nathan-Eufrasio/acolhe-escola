@@ -36,15 +36,30 @@ CREATE TABLE secretaria_educacao (
 );
 
 -- Relato: enviado anonimamente pelo estudante
+-- As perguntas do questionario nao pedem nome, turma nem nada que identifique quem relatou (RF10)
 CREATE TABLE relato (
   id                INT AUTO_INCREMENT PRIMARY KEY,
   codigo_protocolo  VARCHAR(12) NOT NULL UNIQUE,   -- ex.: TKRMXY, o codigo que o estudante guarda
+  -- Tipos de intimidacao da Lei 13.185/2015 (os 3 ultimos foram incluidos no fim da lista)
   categoria         ENUM('apelidos_ou_humilhacao', 'agressao_fisica', 'cyberbullying',
-                         'exclusao_do_grupo', 'discriminacao', 'outro') NOT NULL,
+                         'exclusao_do_grupo', 'discriminacao', 'outro',
+                         'ameaca', 'assedio_sexual', 'dano_material') NOT NULL,
   descricao         TEXT NOT NULL,                 -- TEXT: 255 caracteres e pouco para um relato
   status            ENUM('novo', 'em_analise', 'concluido') NOT NULL DEFAULT 'novo',
   data_envio        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  anexo             VARCHAR(255) NULL,              -- caminho do arquivo de evidencia (opcional)
+
+  -- Questionario (NULL so nos relatos enviados antes do questionario existir)
+  vitima            ENUM('eu', 'outra_pessoa') NULL,
+  frequencia        ENUM('primeira_vez', 'algumas_vezes', 'frequente') NULL,
+  periodo           ENUM('hoje', 'esta_semana', 'este_mes', 'mais_tempo') NULL,
+  local_ocorrencia  ENUM('sala_de_aula', 'intervalo_patio', 'banheiro', 'entrada_saida',
+                         'internet', 'transporte', 'outro') NULL,
+  houve_ferimento   BOOLEAN NULL,
+  risco_imediato    BOOLEAN NULL,                  -- a vitima tem medo de ir a escola / corre perigo
+
+  -- Gravidade calculada pelo sistema (src/utils/gravidade.js); a escola pode reclassificar
+  gravidade         ENUM('baixa', 'media', 'alta') NOT NULL DEFAULT 'media',
+
   id_instituicao    INT NOT NULL,
   FOREIGN KEY (id_instituicao) REFERENCES instituicao(id)
 );
@@ -59,4 +74,19 @@ CREATE TABLE providencia (
   id_administrador  INT NOT NULL,
   FOREIGN KEY (id_relato) REFERENCES relato(id),
   FOREIGN KEY (id_administrador) REFERENCES administrador(id)
+);
+
+-- Historico do relato (cadeia de custodia): quem fez o que e quando.
+-- So recebe INSERT: o sistema nao tem rota para editar nem apagar o historico.
+-- Guarda apenas acoes da equipe escolar, da Secretaria e do sistema; nunca dados do estudante.
+CREATE TABLE historico_relato (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  id_relato      INT NOT NULL,
+  acao           ENUM('recebido', 'visualizado', 'status_alterado',
+                      'gravidade_alterada', 'providencia_registrada') NOT NULL,
+  detalhe        VARCHAR(255) NULL,                -- ex.: "novo -> em_analise"
+  tipo_autor     ENUM('sistema', 'admin', 'secretaria') NOT NULL,
+  autor          VARCHAR(255) NULL,                -- e-mail de quem fez (NULL quando e o sistema)
+  data_registro  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (id_relato) REFERENCES relato(id)
 );
