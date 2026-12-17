@@ -1,5 +1,5 @@
 // Le e confere os filtros da lista de relatos (painel da escola e da Secretaria)
-// Ex.: ?status=novo&gravidade=alta&dataInicio=2026-11-01&dataFim=2026-11-30&ordem=recentes
+// Ex.: ?prazo=atrasado&status=novo&gravidade=alta&dataInicio=2026-11-01&dataFim=2026-11-30&ordem=recentes
 
 const Relato = require('../models/Relato');
 const { NIVEIS } = require('./gravidade');
@@ -45,6 +45,10 @@ function lerFiltros(query) {
     const codigo = String(query.codigo).trim().toUpperCase();
     if (!FORMATO_CODIGO.test(codigo)) return { erro: 'Codigo invalido.' };
     filtros.codigo = codigo;
+  }
+  if (query.prazo) {
+    if (query.prazo !== 'atrasado') return { erro: 'Prazo invalido.' };
+    filtros.prazo = query.prazo;
   }
   if (query.ordem) {
     if (!['gravidade', 'recentes'].includes(query.ordem)) return { erro: 'Ordem invalida.' };

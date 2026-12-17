@@ -6,6 +6,7 @@ const Historico = require('../models/Historico');
 const { calcularGravidade } = require('../utils/gravidade');
 const gerarCodigo = require('../utils/gerarCodigo');
 const { avisarNovoRelato } = require('../utils/avisos');
+const { ipDoPedido, resumo, limiteRelatos } = require('../utils/limiteTentativas');
 
 // Tamanho minimo e maximo da descricao
 const MINIMO = 20;
@@ -26,6 +27,16 @@ function conferirQuestionario(corpo) {
 // POST /api/relatos - envia um relato e devolve o codigo
 async function enviar(req, res) {
   const corpo = req.body || {};
+
+  // Muitos relatos da mesma rede em pouco tempo: segura (protege contra relatos falsos em massa)
+  const quemEnvia = resumo(ipDoPedido(req));
+  const espera = limiteRelatos.minutosParaLiberar(quemEnvia);
+  if (espera) {
+    return res.status(429).json({
+      erro: `Muitos relatos foram enviados desta rede agora. Tente de novo em ${espera} minuto(s) ` +
+        'ou use outra conexão (ex.: os dados móveis do celular).',
+    });
+  }
 
   // Validacao no servidor (nao confiar so na tela)
   const erroQuestionario = conferirQuestionario(corpo);
@@ -72,6 +83,7 @@ async function enviar(req, res) {
       const codigo = gerarCodigo();
       try {
         const idRelato = await Relato.criar({ ...dados, codigo });
+        limiteRelatos.registrar(quemEnvia);
 
         // Primeiro registro da cadeia de custodia
         await Historico.registrar({

@@ -46,6 +46,11 @@ Quem criou o banco antes dela precisa rodar `database/atualizacao-v2.sql` **uma 
 (no TiDB: SQL Editor > colar o arquivo > Run; no Docker: phpMyAdmin > aba SQL). Nenhum relato e apagado.
 Se o codigo subir antes, o `/health` acusa a tabela que falta e o Render continua com a versao anterior no ar.
 
+## Atualizar um banco que ja esta no ar (versao 3)
+
+Depois da versao 2, rode tambem `database/atualizacao-v3.sql` **uma vez**, antes de publicar o codigo da versao 3
+(prazo de guarda). Nenhum relato e apagado.
+
 ## Gravidade dos relatos
 
 Calculada no envio pelo `src/utils/gravidade.js`, a partir das respostas do questionario:
@@ -61,6 +66,29 @@ A escola pode reclassificar depois de analisar; a mudanca fica no historico. O a
 A tabela `historico_relato` registra, com data e autor: recebimento, cada visualizacao (escola ou Secretaria,
 no maximo uma por pessoa a cada 30 minutos), mudanca de status, mudanca de gravidade e providencia registrada.
 Nao existe rota para editar nem apagar o historico. Ele guarda so acoes da equipe e do sistema, nunca dados do estudante (RF10).
+
+## Limite de tentativas
+
+Em `src/utils/limiteTentativas.js`, sem biblioteca nova e sem gravar nada no banco:
+
+- **Relatos:** ate 10 por hora da mesma rede (alunos no Wi-Fi da escola saem pelo mesmo IP, por isso nao e menos).
+- **Login:** 5 senhas erradas para o mesmo e-mail, da mesma rede, bloqueiam por 15 minutos.
+
+O contador fica so na memoria e guarda um resumo (HMAC) do IP com uma chave sorteada quando o servidor liga, nunca o IP puro.
+No Render o IP real vem do cabecalho `cf-connecting-ip` da Cloudflare (so com `NODE_ENV=production`).
+
+## Prazos (src/utils/prazos.js)
+
+- **48 horas para resposta:** relato que continua "novo" depois disso aparece como atrasado para a escola
+  (faixa de aviso) e para a Secretaria (cartao, coluna por escola e filtro "Sem resposta ha +48h").
+- **Prazo de guarda de 1 ano (LGPD):** `src/utils/retencao.js` roda quando o servidor liga e uma vez por dia.
+  O texto dos relatos concluidos ha mais de 1 ano e das suas providencias e apagado; ficam categoria, gravidade e datas.
+  O apagamento entra no historico do relato.
+
+## Transparencia
+
+`public/privacidade.html` explica ao estudante, em linguagem simples, o que e guardado, o que nao e,
+quem le, o que acontece em casos graves e por quanto tempo os dados ficam.
 
 ## Avisos por e-mail
 

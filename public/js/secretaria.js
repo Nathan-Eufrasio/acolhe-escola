@@ -109,12 +109,12 @@ function sair() {
 // ---------- Indicadores por escola ----------
 
 async function carregarIndicadores() {
-  corpoEscolas.innerHTML = '<tr><td colspan="7">Carregando...</td></tr>';
+  corpoEscolas.innerHTML = '<tr><td colspan="8">Carregando...</td></tr>';
   try {
     const escolas = await pedirAoServidor('/api/secretaria/instituicoes');
     mostrarIndicadores(escolas);
   } catch (erro) {
-    corpoEscolas.innerHTML = `<tr><td colspan="7">${escaparHtml(erro.message)}</td></tr>`;
+    corpoEscolas.innerHTML = `<tr><td colspan="8">${escaparHtml(erro.message)}</td></tr>`;
   }
 }
 
@@ -126,6 +126,7 @@ function mostrarIndicadores(escolas) {
   document.getElementById('stat-escolas').textContent = escolas.length;
   document.getElementById('stat-recentes').textContent = somar('recentes');
   document.getElementById('stat-abertos').textContent = somar('emAberto');
+  document.getElementById('stat-atrasados').textContent = somar('atrasados');
   document.getElementById('stat-alerta').textContent =
     escolas.filter((escola) => escola.situacao === 'recorrencia_alta').length;
 
@@ -152,7 +153,7 @@ function mostrarIndicadores(escolas) {
   filtroEscola.value = filtroEscolhido;
 
   if (!escolas.length) {
-    corpoEscolas.innerHTML = '<tr><td colspan="7">Nenhuma escola cadastrada.</td></tr>';
+    corpoEscolas.innerHTML = '<tr><td colspan="8">Nenhuma escola cadastrada.</td></tr>';
     return;
   }
 
@@ -167,6 +168,7 @@ function mostrarIndicadores(escolas) {
         <td>${Number(escola.recentes)}</td>
         <td>${Number(escola.emAberto)}</td>
         <td>${Number(escola.gravesAbertos)}</td>
+        <td>${Number(escola.atrasados)}</td>
         <td><span class="status-pill-table ${situacao.classe}">${escaparHtml(situacao.texto)}</span></td>
       </tr>`;
   }).join('');
@@ -340,7 +342,6 @@ function mostrarRelatos(relatos) {
 
   // Uma linha para cada relato, com o botao "Ver"
   corpoRelatos.innerHTML = relatos.map((relato) => {
-    const status = NOMES_STATUS[relato.status] || { texto: relato.status, classe: '' };
     const categoria = NOMES_CATEGORIA[relato.categoria] || relato.categoria;
     return `
       <tr>
@@ -350,7 +351,7 @@ function mostrarRelatos(relatos) {
         <td>${escaparHtml(relato.cidade)}</td>
         <td class="texto-curto" title="${escaparHtml(relato.descricao)}">${escaparHtml(relato.descricao)}</td>
         <td>${escaparHtml(categoria)}</td>
-        <td><span class="status-pill-table ${status.classe}">${escaparHtml(status.texto)}</span></td>
+        <td>${etiquetaStatus(relato, NOMES_STATUS)}</td>
         <td><button type="button" class="details-button" data-id="${Number(relato.id)}">Ver</button></td>
       </tr>`;
   }).join('');

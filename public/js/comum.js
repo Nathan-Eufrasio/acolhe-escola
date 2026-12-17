@@ -58,6 +58,7 @@ const NOMES_ACAO = {
   status_alterado: 'Status alterado',
   gravidade_alterada: 'Gravidade reclassificada',
   providencia_registrada: 'Providência registrada',
+  dados_apagados: 'Texto apagado (prazo de guarda)',
 };
 
 // Valores que aparecem no detalhe do historico (ex.: "novo -> em_analise")
@@ -112,6 +113,15 @@ function simOuNao(valor) {
 function etiquetaGravidade(gravidade) {
   const info = NOMES_GRAVIDADE[gravidade] || { texto: gravidade, classe: '' };
   return `<span class="status-pill-table ${info.classe}">${escaparHtml(info.texto)}</span>`;
+}
+
+// Etiqueta de status; relato "novo" ha mais de 48 horas ganha o aviso de atrasado
+function etiquetaStatus(relato, nomesStatus) {
+  const status = nomesStatus[relato.status] || { texto: relato.status, classe: '' };
+  const atraso = relato.atrasado
+    ? ' <span class="status-pill-table status-alta" title="Sem resposta há mais de 48 horas">Atrasado</span>'
+    : '';
+  return `<span class="status-pill-table ${status.classe}">${escaparHtml(status.texto)}</span>${atraso}`;
 }
 
 // Preenche os dados do questionario numa lista <dl> (textContent nao interpreta HTML)

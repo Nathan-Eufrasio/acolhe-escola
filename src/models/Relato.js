@@ -2,12 +2,19 @@
 
 const db = require('../config/db');
 const Historico = require('./Historico');
+const { HORAS_PARA_RESPOSTA } = require('../utils/prazos');
+
+// Relato atrasado: continua "novo" depois do prazo de resposta prometido ao aluno
+const CONDICAO_ATRASADO =
+  `r.status = 'novo' AND r.data_envio < NOW() - INTERVAL ${Number(HORAS_PARA_RESPOSTA)} HOUR`;
 
 // Colunas do relato que as telas da escola e da Secretaria usam
 const CAMPOS = `r.id, r.codigo_protocolo AS codigo, r.categoria, r.descricao, r.status,
                 r.gravidade, r.data_envio AS dataEnvio,
                 r.vitima, r.frequencia, r.periodo, r.local_ocorrencia AS localOcorrencia,
-                r.houve_ferimento AS houveFerimento, r.risco_imediato AS riscoImediato`;
+                r.houve_ferimento AS houveFerimento, r.risco_imediato AS riscoImediato,
+                r.data_apagamento AS dataApagamento,
+                (${CONDICAO_ATRASADO}) AS atrasado`;
 
 // O MySQL devolve BOOLEAN como 0/1: transforma em true/false (null continua null)
 function ajustarRelato(linha) {
@@ -16,6 +23,7 @@ function ajustarRelato(linha) {
     ...linha,
     houveFerimento: paraBooleano(linha.houveFerimento),
     riscoImediato: paraBooleano(linha.riscoImediato),
+    atrasado: Boolean(linha.atrasado),
   };
 }
 
@@ -100,8 +108,9 @@ class Relato {
               COUNT(CASE WHEN data_envio >= NOW() - INTERVAL ? DAY THEN 1 END) AS recentes,
               COUNT(CASE WHEN status = 'novo' THEN 1 END) AS novos,
               COUNT(CASE WHEN status = 'em_analise' THEN 1 END) AS emAnalise,
-              COUNT(CASE WHEN gravidade = 'alta' AND status <> 'concluido' THEN 1 END) AS gravesAbertos
-         FROM relato
+              COUNT(CASE WHEN gravidade = 'alta' AND status <> 'concluido' THEN 1 END) AS gravesAbertos,
+              COUNT(CASE WHEN ${CONDICAO_ATRASADO} THEN 1 END) AS atrasados
+         FROM relato r
         WHERE id_instituicao = ?`,
       [dias, idInstituicao]
     );
@@ -143,6 +152,9 @@ class Relato {
     if (filtros.codigo) {
       condicoes.push('r.codigo_protocolo = ?');
       valores.push(filtros.codigo);
+    }
+    if (filtros.prazo === 'atrasado') {
+      condicoes.push(`(${CONDICAO_ATRASADO})`);
     }
     const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
 
@@ -197,13 +209,43 @@ class Relato {
     return providencias;
   }
 
-  // Muda o status, so se o relato for da escola informada
+  // Muda o status, so se o relato for da escola informada.
+  // Guarda quando foi concluido (o prazo de guarda conta a partir dai); reaberto, a data sai.
   static async alterarStatus(id, idInstituicao, status) {
     const [resultado] = await db.query(
-      'UPDATE relato SET status = ? WHERE id = ? AND id_instituicao = ?',
-      [status, id, idInstituicao]
+      `UPDATE relato
+          SET status = ?,
+              data_conclusao = CASE WHEN ? = 'concluido' THEN NOW() ELSE NULL END
+        WHERE id = ? AND id_instituicao = ?`,
+      [status, status, id, idInstituicao]
     );
     return resultado.affectedRows > 0;
+  }
+
+  // Ids dos relatos concluidos ha mais de "dias" que ainda tem o texto (prazo de guarda)
+  static async listarVencidosNaGuarda(dias) {
+    const [linhas] = await db.query(
+      `SELECT id FROM relato
+        WHERE status = 'concluido'
+          AND data_apagamento IS NULL
+          AND data_conclusao < NOW() - INTERVAL ? DAY`,
+      [dias]
+    );
+    return linhas.map((linha) => linha.id);
+  }
+
+  // Apaga o texto do relato e das providencias, mantendo os numeros para estatistica
+  static async apagarTextos(id) {
+    await db.query(
+      `UPDATE relato
+          SET descricao = '[Texto apagado: prazo de guarda encerrado]', data_apagamento = NOW()
+        WHERE id = ?`,
+      [id]
+    );
+    await db.query(
+      "UPDATE providencia SET descricao = '[Texto apagado: prazo de guarda encerrado]' WHERE id_relato = ?",
+      [id]
+    );
   }
 
   // Muda a gravidade (reclassificacao feita pela escola)

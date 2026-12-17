@@ -111,6 +111,9 @@
           ⚠️ Recorrência acima do limite (5 ou mais relatos em 30 dias). Esta escola aparece em alerta no painel da Secretaria de Educação.
         </p>
 
+        <!-- Faixa de prazo (so aparece com relato "novo" ha mais de 48 horas) -->
+        <p id="alerta-prazo" class="alerta-recorrencia hidden"></p>
+
         <!-- Tabela de relatos -->
         <section class="data-panel">
           <div class="panel-head">
@@ -133,6 +136,11 @@
             <input id="filtro-fim" name="dataFim" type="date" />
             <label for="filtro-codigo">Código</label>
             <input id="filtro-codigo" name="codigo" type="text" maxlength="12" placeholder="Ex.: K7MX3QPA" autocomplete="off" />
+            <label for="filtro-prazo">Prazo</label>
+            <select id="filtro-prazo" name="prazo">
+              <option value="">Todos</option>
+              <option value="atrasado">Sem resposta há +48h</option>
+            </select>
             <label for="filtro-ordem">Ordenar</label>
             <select id="filtro-ordem" name="ordem">
               <option value="gravidade">Mais graves primeiro</option>

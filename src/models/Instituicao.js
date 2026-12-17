@@ -1,6 +1,7 @@
 // Model da Instituicao (unico lugar com SQL de instituicao)
 
 const db = require('../config/db');
+const { HORAS_PARA_RESPOSTA } = require('../utils/prazos');
 
 class Instituicao {
 
@@ -48,12 +49,14 @@ class Instituicao {
               COUNT(r.id) AS total,
               COUNT(CASE WHEN r.data_envio >= NOW() - INTERVAL ? DAY THEN 1 END) AS recentes,
               COUNT(CASE WHEN r.status <> 'concluido' THEN 1 END) AS emAberto,
-              COUNT(CASE WHEN r.gravidade = 'alta' AND r.status <> 'concluido' THEN 1 END) AS gravesAbertos
+              COUNT(CASE WHEN r.gravidade = 'alta' AND r.status <> 'concluido' THEN 1 END) AS gravesAbertos,
+              COUNT(CASE WHEN r.status = 'novo'
+                          AND r.data_envio < NOW() - INTERVAL ? HOUR THEN 1 END) AS atrasados
          FROM instituicao i
          LEFT JOIN relato r ON r.id_instituicao = i.id
         GROUP BY i.id, i.nome, i.email, i.cidade
         ORDER BY i.cidade, i.nome`,
-      [dias]
+      [dias, HORAS_PARA_RESPOSTA]
     );
     return linhas;
   }

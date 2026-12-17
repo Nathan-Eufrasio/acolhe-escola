@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Secretaria = require('../models/Secretaria');
 const Administrador = require('../models/Administrador');
+const { ipDoPedido, resumo, limiteLogin } = require('../utils/limiteTentativas');
 
 // O token vale por 8 horas
 const DURACAO_TOKEN = '8h';
@@ -21,6 +22,14 @@ function lerCredenciais(corpo) {
   return { email: email.trim().toLowerCase(), senha };
 }
 
+// Muitas senhas erradas: devolve a mensagem de bloqueio (ou null se pode tentar)
+function bloqueioDoLogin(chave) {
+  const espera = limiteLogin.minutosParaLiberar(chave);
+  return espera
+    ? `Muitas tentativas erradas. Tente de novo em ${espera} minuto(s).`
+    : null;
+}
+
 // Cria o token assinado com a chave do .env
 function gerarToken(dados) {
   return jwt.sign(dados, process.env.JWT_SECRET, { expiresIn: DURACAO_TOKEN });
@@ -31,6 +40,13 @@ async function loginSecretaria(req, res) {
   const credenciais = lerCredenciais(req.body);
   if (!credenciais) {
     return res.status(400).json({ erro: 'Informe e-mail e senha.' });
+  }
+
+  // O bloqueio vale para este e-mail, vindo desta rede
+  const chave = resumo(ipDoPedido(req), 'secretaria', credenciais.email);
+  const bloqueio = bloqueioDoLogin(chave);
+  if (bloqueio) {
+    return res.status(429).json({ erro: bloqueio });
   }
 
   try {
@@ -44,8 +60,10 @@ async function loginSecretaria(req, res) {
 
     // Mesma mensagem para e-mail ou senha errados
     if (!conta || !senhaConfere) {
+      limiteLogin.registrar(chave);
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
+    limiteLogin.limpar(chave);
 
     // O e-mail vai no token para identificar quem agiu no historico do relato
     const token = gerarToken({ tipo: 'secretaria', id: conta.id, login: conta.email });
@@ -64,6 +82,13 @@ async function loginAdmin(req, res) {
     return res.status(400).json({ erro: 'Informe e-mail e senha.' });
   }
 
+  // O bloqueio vale para este e-mail, vindo desta rede
+  const chave = resumo(ipDoPedido(req), 'admin', credenciais.email);
+  const bloqueio = bloqueioDoLogin(chave);
+  if (bloqueio) {
+    return res.status(429).json({ erro: bloqueio });
+  }
+
   try {
     const conta = await Administrador.buscarPorLogin(credenciais.email);
 
@@ -73,8 +98,10 @@ async function loginAdmin(req, res) {
     );
 
     if (!conta || !senhaConfere) {
+      limiteLogin.registrar(chave);
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
+    limiteLogin.limpar(chave);
 
     // Administrador desativado nao entra
     if (!conta.ativo) {

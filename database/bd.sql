@@ -60,6 +60,10 @@ CREATE TABLE relato (
   -- Gravidade calculada pelo sistema (src/utils/gravidade.js); a escola pode reclassificar
   gravidade         ENUM('baixa', 'media', 'alta') NOT NULL DEFAULT 'media',
 
+  -- Prazo de guarda (LGPD): 1 ano depois de concluido, o texto e apagado (src/utils/retencao.js)
+  data_conclusao    DATETIME NULL,                 -- quando a escola marcou como concluido
+  data_apagamento   DATETIME NULL,                 -- quando o texto foi apagado pelo prazo de guarda
+
   id_instituicao    INT NOT NULL,
   FOREIGN KEY (id_instituicao) REFERENCES instituicao(id)
 );
@@ -83,7 +87,8 @@ CREATE TABLE historico_relato (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   id_relato      INT NOT NULL,
   acao           ENUM('recebido', 'visualizado', 'status_alterado',
-                      'gravidade_alterada', 'providencia_registrada') NOT NULL,
+                      'gravidade_alterada', 'providencia_registrada',
+                      'dados_apagados') NOT NULL,
   detalhe        VARCHAR(255) NULL,                -- ex.: "novo -> em_analise"
   tipo_autor     ENUM('sistema', 'admin', 'secretaria') NOT NULL,
   autor          VARCHAR(255) NULL,                -- e-mail de quem fez (NULL quando e o sistema)

@@ -139,6 +139,13 @@ function mostrarResumo(resumo) {
 
   // Faixa de alerta: aparece so com recorrencia alta
   faixaAlerta.classList.toggle('hidden', resumo.situacao !== 'recorrencia_alta');
+
+  // Faixa de prazo: relatos ainda "novos" depois das 48 horas prometidas ao aluno
+  const atrasados = Number(resumo.atrasados);
+  const faixaPrazo = document.getElementById('alerta-prazo');
+  faixaPrazo.textContent = `⏰ ${atrasados} relato(s) sem resposta há mais de 48 horas. ` +
+    'O aluno foi informado de que o caso seria avaliado nesse prazo, e a Secretaria acompanha esses atrasos.';
+  faixaPrazo.classList.toggle('hidden', atrasados === 0);
 }
 
 function mostrarRelatos(relatos) {
@@ -151,7 +158,6 @@ function mostrarRelatos(relatos) {
 
   // Uma linha para cada relato
   corpoRelatos.innerHTML = relatos.map((relato) => {
-    const status = NOMES_STATUS[relato.status] || { texto: relato.status, classe: '' };
     const categoria = NOMES_CATEGORIA[relato.categoria] || relato.categoria;
     return `
       <tr>
@@ -159,7 +165,7 @@ function mostrarRelatos(relatos) {
         <td>${etiquetaGravidade(relato.gravidade)}</td>
         <td class="texto-curto" title="${escaparHtml(relato.descricao)}">${escaparHtml(relato.descricao)}</td>
         <td>${escaparHtml(categoria)}</td>
-        <td><span class="status-pill-table ${status.classe}">${escaparHtml(status.texto)}</span></td>
+        <td>${etiquetaStatus(relato, NOMES_STATUS)}</td>
         <td>
           <button type="button" class="details-button botao-editar" data-id="${Number(relato.id)}" aria-label="Gerenciar relato">⚙️</button>
         </td>

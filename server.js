@@ -16,6 +16,7 @@ const publicRoutes = require('./src/routes/publicRoutes');
 const authRoutes = require('./src/routes/authRoutes');
 const secretariaRoutes = require('./src/routes/secretariaRoutes');
 const adminRoutes = require('./src/routes/adminRoutes');
+const { iniciarPrazoDeGuarda } = require('./src/utils/retencao');
 
 const app = express();
 const PORTA = process.env.PORT || 3000;
@@ -72,4 +73,7 @@ app.use((erro, req, res, next) => {
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);
   console.log('Para desligar, aperte Ctrl + C');
+
+  // Apaga o texto dos relatos concluidos ha mais de 1 ano (LGPD)
+  iniciarPrazoDeGuarda();
 });
